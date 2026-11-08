@@ -33,3 +33,12 @@ data/raw/
 data/*.csv
 !data/zomato_clean.csv
 !data/swiggy_clean.csv
+
+# Documentation / Knowledge Base / Agent rulebooks
+docs/
+AGENTS.md
+CLAUDE.md
+REVIEW.md
+
+
+
