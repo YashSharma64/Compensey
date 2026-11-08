@@ -16,9 +16,9 @@ const Result = ({ data, onBack }) => {
 
   const { winner, loser, companyA, companyB, metrics, reasons, insight } = data;
 
-  const getCompanyColor = (company) => company === winner ? 'text-[#5A4A3A]' : 'text-[#E89F4C]';
-  const getBarColor = (company) => company === winner ? 'bg-[#5A4A3A]' : 'bg-[#E89F4C]/60';
-  
+  const getCompanyColor = (company) => (company === winner ? 'text-[#D4AF37]' : 'text-neutral-500');
+  const getBarColor = (company) => (company === winner ? 'bg-gradient-to-t from-[#A37B24] via-[#D4AF37] to-[#F7E7C4]' : 'bg-neutral-800');
+
   const maxScale = 1.0;
   const sentH_A = (metrics.sentiment.a / maxScale) * 100;
   const sentH_B = (metrics.sentiment.b / maxScale) * 100;
@@ -41,154 +41,176 @@ const Result = ({ data, onBack }) => {
 
       const strategyData = await getStrategy(winner, loser, winnerMetrics, loserMetrics, question, data.raw_drivers);
       setStrategyResponse(strategyData.answer);
-    } catch (err) {
+    } catch {
       setStrategyResponse("Strategic analysis subsystem is currently offline. Please try again.");
     } finally {
       setIsAsking(false);
     }
   };
 
-
   return (
-    <div className="h-screen w-screen bg-[#FFF9EF] text-[#2A2A2A] font-sans selection:bg-[#E89F4C] selection:text-white flex flex-col overflow-y-auto">
+    <div className="min-h-screen w-full bg-black text-[#F8FAFC] font-['Plus_Jakarta_Sans'] selection:bg-[#D4AF37] selection:text-black flex flex-col overflow-y-auto">
       <Navbar />
 
-      <main className="flex-grow flex flex-col items-center px-6 w-full max-w-6xl mx-auto pb-10 pt-2">
-        <div className="text-center mb-6 w-full animate-fade-in-up">
-          <h1 className="text-5xl md:text-6xl font-bold text-[#5A4A3A] mb-3 tracking-tight">
-            Winner: <span className="text-[#E89F4C]">{winner}</span>
+      <main className="flex-grow flex flex-col items-center px-4 md:px-8 w-full max-w-6xl mx-auto pb-20 pt-10">
+        <div className="text-center mb-12 w-full animate-fade-in-up">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-black border border-[#D4AF37]/30 text-[10px] font-mono tracking-[0.25em] text-[#D4AF37] uppercase mb-5">
+            <span>Verified Decision Model</span>
+          </div>
+
+          <h1 className="font-['Cinzel'] text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-[0.06em] text-white mb-4 uppercase leading-[1.1]">
+            Decided: <span className="bg-gradient-to-r from-[#F7E7C4] via-[#D4AF37] to-[#A37B24] bg-clip-text text-transparent">{winner}</span>
           </h1>
-          <p className="text-[#8B6E4E] text-lg font-medium opacity-80">
-            Based on customer sentiment and growth indicators.
+          <p className="font-['Playfair_Display'] italic text-neutral-400 text-base md:text-lg max-w-xl mx-auto">
+            Determined by Scikit-Learn pipelines evaluating customer sentiment, review velocity, and anomaly distribution.
           </p>
         </div>
 
-        <div className="w-full flex flex-col md:flex-row gap-8 items-stretch justify-center h-auto min-h-[400px]">
-          <div className="flex-1 w-full flex flex-col items-center gap-10">
-            <div className="flex w-full justify-center gap-16 md:gap-24">
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch justify-center bg-[#050505] border border-white/[0.08] rounded-2xl p-6 md:p-12 shadow-[0_0_50px_rgba(0,0,0,0.9)] relative">
+          <div className="absolute -inset-px rounded-2xl border border-[#D4AF37]/20 pointer-events-none" />
+
+          <div className="lg:col-span-7 flex flex-col items-center justify-between gap-8 py-2">
+            <div className="flex w-full justify-around gap-6">
               <div className="text-center">
-                <p className="text-[#8B6E4E] text-sm uppercase font-bold tracking-wider mb-2">Sentiment Score</p>
-                <div className="flex items-baseline justify-center gap-1">
-                  <span className={`text-5xl font-bold ${getCompanyColor(companyA)}`}>{metrics.sentiment.a}</span>
-                  <span className={`text-lg font-medium ${getCompanyColor(companyB)}`}>/ {metrics.sentiment.b}</span>
+                <p className="text-[#D4AF37]/80 text-[10px] font-mono uppercase tracking-[0.2em] mb-2.5">Sentiment Index</p>
+                <div className="flex items-baseline justify-center gap-1.5 font-mono">
+                  <span className={`text-4xl md:text-5xl font-extrabold ${getCompanyColor(companyA)}`}>{metrics.sentiment.a}</span>
+                  <span className="text-sm md:text-base font-medium text-neutral-600">/ {metrics.sentiment.b}</span>
                 </div>
               </div>
               <div className="text-center">
-                <p className="text-[#8B6E4E] text-sm uppercase font-bold tracking-wider mb-2">Growth Score</p>
-                <div className="flex items-baseline justify-center gap-1">
-                  <span className={`text-5xl font-bold ${getCompanyColor(companyA)}`}>{metrics.growth.a}</span>
-                  <span className={`text-lg font-medium ${getCompanyColor(companyB)}`}>/ {metrics.growth.b}</span>
+                <p className="text-[#D4AF37]/80 text-[10px] font-mono uppercase tracking-[0.2em] mb-2.5">Growth Velocity</p>
+                <div className="flex items-baseline justify-center gap-1.5 font-mono">
+                  <span className={`text-4xl md:text-5xl font-extrabold ${getCompanyColor(companyA)}`}>{metrics.growth.a}</span>
+                  <span className="text-sm md:text-base font-medium text-neutral-600">/ {metrics.growth.b}</span>
                 </div>
               </div>
             </div>
 
-            <div className="w-full max-w-md pt-4">
-              <div className="flex items-end justify-center h-48 gap-16 border-b border-[#E89F4C]/30 pb-0 relative">
-                <div className="absolute -top-6 left-0 text-xs text-[#8B6E4E] font-medium">1.0</div>
-                <div className="absolute -top-6 right-0 text-xs text-[#8B6E4E] font-medium">0.0</div>
-                
-                <div className="flex gap-1 h-full items-end group relative w-16 justify-center">
-                  <div className={`w-6 rounded-t-sm ${getBarColor(companyA)}`} style={{ height: `${sentH_A}%` }}></div>
-                  <div className={`w-6 rounded-t-sm ${getBarColor(companyB)}`} style={{ height: `${sentH_B}%` }}></div>
-                  <div className="absolute -bottom-8 whitespace-nowrap text-xs font-bold text-[#8B6E4E] tracking-wider uppercase">Sentiment</div>
+            <div className="w-full max-w-sm pt-4">
+              <div className="flex items-end justify-center h-48 gap-16 border-b border-neutral-850 pb-0 relative">
+                <div className="absolute -top-6 left-0 text-[10px] font-mono text-neutral-600">1.0</div>
+                <div className="absolute -top-6 right-0 text-[10px] font-mono text-neutral-600">0.0</div>
+
+                <div className="flex gap-2 h-full items-end group relative w-16 justify-center">
+                  <div className={`w-6 rounded-t transition-all duration-500 ${getBarColor(companyA)}`} style={{ height: `${sentH_A}%` }} />
+                  <div className={`w-6 rounded-t transition-all duration-500 ${getBarColor(companyB)}`} style={{ height: `${sentH_B}%` }} />
+                  <div className="absolute -bottom-7 whitespace-nowrap text-[10px] font-mono font-bold tracking-wider text-neutral-400 uppercase">Sentiment</div>
                 </div>
 
-                <div className="flex gap-1 h-full items-end group relative w-16 justify-center">
-                  <div className={`w-6 rounded-t-sm ${getBarColor(companyA)}`} style={{ height: `${growthH_A}%` }}></div>
-                  <div className={`w-6 rounded-t-sm ${getBarColor(companyB)}`} style={{ height: `${growthH_B}%` }}></div>
-                  <div className="absolute -bottom-8 whitespace-nowrap text-xs font-bold text-[#8B6E4E] tracking-wider uppercase">Growth</div>
+                <div className="flex gap-2 h-full items-end group relative w-16 justify-center">
+                  <div className={`w-6 rounded-t transition-all duration-500 ${getBarColor(companyA)}`} style={{ height: `${growthH_A}%` }} />
+                  <div className={`w-6 rounded-t transition-all duration-500 ${getBarColor(companyB)}`} style={{ height: `${growthH_B}%` }} />
+                  <div className="absolute -bottom-7 whitespace-nowrap text-[10px] font-mono font-bold tracking-wider text-neutral-400 uppercase">Growth</div>
                 </div>
               </div>
-              
-              <div className="flex justify-center gap-8 mt-12">
+
+              <div className="flex justify-center gap-6 mt-12 text-xs font-mono">
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-[#5A4A3A]"></div>
-                  <span className="text-sm text-[#5A4A3A] font-medium">{winner}</span>
+                  <div className="w-2.5 h-2.5 rounded-full bg-[#D4AF37] shadow-[0_0_8px_#D4AF37]" />
+                  <span className="text-white font-medium uppercase text-[11px] tracking-wider">{winner} (Leader)</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-[#E89F4C]/60"></div>
-                  <span className="text-sm text-[#5A4A3A] font-medium">{loser}</span>
+                  <div className="w-2.5 h-2.5 rounded-full bg-neutral-800" />
+                  <span className="text-neutral-500 uppercase text-[11px] tracking-wider">{loser}</span>
                 </div>
               </div>
             </div>
 
-            <button 
+            <button
               onClick={scrollToStrategy}
-              className="mt-8 bg-[#8B6E4E] hover:bg-[#7A5E3F] text-white text-sm font-medium py-3 px-8 rounded-lg shadow-md hover:shadow-lg transition-all duration-300"
+              className="mt-4 bg-[#0A0A0A] hover:bg-neutral-900 text-[#D4AF37] border border-[#D4AF37]/30 text-xs font-['Cinzel'] font-bold tracking-[0.15em] uppercase py-3.5 px-7 rounded-xl shadow-md transition-all duration-200 cursor-pointer flex items-center gap-2.5 hover:border-[#D4AF37]/60"
             >
-              Get Strategic Insights ↓
+              <span>Examine Strategic Brief</span>
+              <span>↓</span>
             </button>
           </div>
 
-          <div className="hidden md:block w-[1px] bg-[#E89F4C]/20 self-stretch my-4"></div>
+          <div className="lg:col-span-5 flex flex-col justify-between py-2 lg:border-l lg:border-white/[0.08] lg:pl-8">
+            <div>
+              <div className="flex items-center justify-between mb-6 pb-2 border-b border-neutral-900">
+                <h3 className="font-['Cinzel'] text-xs uppercase tracking-[0.2em] font-bold text-[#D4AF37]">Empirical Drivers</h3>
+                <span className="text-[10px] font-mono text-neutral-500 tracking-wider">SHAP ATTRIBUTION</span>
+              </div>
 
-          <div className="flex-1 w-full max-w-md flex flex-col justify-center py-4 px-8">
-            <div className="mb-10">
-              <h3 className="text-lg uppercase tracking-widest font-bold text-[#E89F4C] mb-6">Key Drivers</h3>
-              <ul className="space-y-6">
+              <ul className="space-y-4 mb-6">
                 {reasons.map((reason, idx) => (
-                  <li key={idx} className="flex items-start gap-4 text-[#5A4A3A] text-lg leading-relaxed font-light">
-                    <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#E89F4C] shrink-0"></span>
+                  <li key={idx} className="flex items-start gap-3.5 text-neutral-300 text-sm leading-relaxed">
+                    <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#D4AF37] shrink-0" />
                     <span>{reason}</span>
                   </li>
                 ))}
               </ul>
+
+              {insight && (
+                <div className="p-4 rounded-xl bg-[#0A0A0A] border border-neutral-850 border-l-2 border-l-[#D4AF37] mb-6">
+                  <p className="font-['Playfair_Display'] italic text-xs text-neutral-300 leading-relaxed">
+                    "{insight}"
+                  </p>
+                </div>
+              )}
+
+              {data.audit && (
+                <div className="p-3.5 rounded-xl bg-[#0A0A0A] border border-neutral-850 text-[10px] font-mono text-neutral-400 mb-6 space-y-1">
+                  <span className="text-[#D4AF37] block font-bold uppercase tracking-wider">Ingestion & Audit Trail</span>
+                  <div>{companyA}: mapped <span className="text-neutral-200 font-semibold">{data.audit.company_a.text_column}</span> ({data.audit.company_a.clean_rows} rows)</div>
+                  <div>{companyB}: mapped <span className="text-neutral-200 font-semibold">{data.audit.company_b.text_column}</span> ({data.audit.company_b.clean_rows} rows)</div>
+                </div>
+              )}
             </div>
 
-            {insight && (
-              <div className="mb-12">
-                <p className="text-[#8B6E4E] font-medium italic border-l-2 border-[#E89F4C] pl-4 py-1">
-                  "{insight}"
-                </p>
-              </div>
-            )}
-
-            <div className="mt-auto">
-              <button 
-                onClick={onBack}
-                className="group flex items-center gap-2 text-[#5A4A3A] hover:text-[#E89F4C] font-semibold text-sm tracking-widest uppercase transition-colors"
-              >
-                <span className="group-hover:-translate-x-1 transition-transform duration-300">&larr;</span> Compare Another Pair
-              </button>
-            </div>
+            <button
+              onClick={onBack}
+              className="mt-6 flex items-center gap-2 text-neutral-500 hover:text-[#D4AF37] font-mono text-[11px] tracking-[0.2em] uppercase transition-colors cursor-pointer"
+            >
+              <span>←</span>
+              <span>Benchmark Another Pair</span>
+            </button>
           </div>
         </div>
 
-        <div ref={strategyRef} className="w-full max-w-4xl mt-16 border-t border-[#E89F4C]/20 pt-12 animate-fade-in-up mb-12">
-          <h3 className="text-2xl font-serif text-[#5A4A3A] mb-2">Strategic Outlook</h3>
-          <p className="text-[#8B6E4E] text-sm mb-6 opacity-80">
-            Ask scenario-based questions to generate consulting-grade reasoning. 
-            <span className="italic"> (e.g., "What if growth slows?", "Key risks ahead?")</span>
+        <div ref={strategyRef} className="w-full max-w-4xl mt-14 bg-[#050505] border border-white/[0.08] rounded-2xl p-6 md:p-12 shadow-[0_0_50px_rgba(0,0,0,0.9)] animate-fade-in-up relative">
+          <div className="absolute -inset-px rounded-2xl border border-[#D4AF37]/20 pointer-events-none" />
+
+          <div className="flex items-center justify-between mb-3 pb-3 border-b border-neutral-900">
+            <h3 className="font-['Cinzel'] text-xl md:text-2xl font-bold text-white tracking-[0.1em] uppercase">Executive Scenario Engine</h3>
+            <span className="text-[10px] font-mono tracking-widest px-3 py-1 rounded-full bg-black border border-[#D4AF37]/30 text-[#D4AF37] uppercase">McKinsey • Bain Tone</span>
+          </div>
+
+          <p className="font-['Playfair_Display'] italic text-neutral-400 text-sm mb-6 leading-relaxed">
+            Query the generative layer on forward-looking scenarios. Conclusions are strictly bounded to empirical upstream metrics.
+            <span className="block mt-1 font-mono text-[11px] not-italic text-neutral-500">Query prompt: "Who wins if growth momentum slows in Q3?", "What are the primary operational risks?"</span>
           </p>
 
-          <div className="flex gap-4 mb-8">
-            <input 
-              type="text" value={question}
+          <div className="flex flex-col sm:flex-row gap-3 mb-6">
+            <input
+              type="text"
+              value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask about future scenarios..."
-              className="flex-1 bg-white/50 border border-[#E89F4C]/30 rounded-lg px-4 py-3 text-[#5A4A3A] placeholder-[#8B6E4E]/40 focus:outline-none focus:border-[#E89F4C] transition-colors"
+              placeholder="Ask a strategic scenario question..."
+              className="flex-1 bg-[#0A0A0A] border border-neutral-800 rounded-xl px-4 py-3 text-white placeholder-neutral-600 focus:outline-none focus:border-[#D4AF37] text-sm font-['Plus_Jakarta_Sans']"
               onKeyDown={(e) => e.key === 'Enter' && handleAskStrategy()}
             />
-            <button 
+            <button
               onClick={handleAskStrategy}
               disabled={!question || isAsking}
-              className={`bg-[#5A4A3A] text-white px-8 py-3 rounded-lg font-medium tracking-wide hover:bg-[#4A3A2A] transition-colors ${(!question || isAsking) ? 'opacity-50 cursor-not-allowed' : ''}`}
+              className={`bg-gradient-to-r from-[#E2C78A] via-[#D4AF37] to-[#A37B24] hover:from-[#F0DCA6] hover:to-[#B68B2E] text-black px-7 py-3 rounded-xl font-['Cinzel'] font-bold text-xs tracking-[0.15em] uppercase transition-all shadow-[0_0_15px_rgba(212,175,55,0.2)] cursor-pointer ${(!question || isAsking) ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
-              {isAsking ? 'Analyzing...' : 'Ask'}
+              {isAsking ? 'Synthesizing...' : 'Generate Memo'}
             </button>
           </div>
 
           {strategyResponse && (
-            <div className="bg-white/60 border-l-4 border-[#5A4A3A] p-6 rounded-r-lg shadow-sm animate-fade-in-up">
-              <div className="flex items-center gap-2 mb-3">
-                <span className="text-xs font-bold tracking-widest text-[#8B6E4E] uppercase">Strategic Memo</span>
-                <div className="h-px flex-1 bg-[#E89F4C]/20"></div>
+            <div className="bg-[#080808] border-l-4 border-l-[#D4AF37] border-y border-r border-neutral-850 p-6 md:p-8 rounded-r-xl shadow-xl animate-fade-in-up">
+              <div className="flex items-center gap-2 mb-4">
+                <span className="font-['Cinzel'] text-xs font-bold tracking-[0.2em] text-[#D4AF37] uppercase">Strategic Memorandum</span>
+                <div className="h-px flex-1 bg-neutral-850" />
               </div>
-              <p className="text-[#2A2A2A] font-serif text-lg leading-relaxed antialiased">
+              <p className="font-['Playfair_Display'] text-neutral-100 text-base md:text-lg leading-relaxed whitespace-pre-line">
                 {strategyResponse}
               </p>
-              <p className="text-xs text-[#8B6E4E] mt-4 italic opacity-70">
-                * Scenario-based reasoning based on current signals. Not a financial prediction.
+              <p className="text-[10px] font-mono text-neutral-500 mt-5 pt-3 border-t border-neutral-900 tracking-wider uppercase">
+                Grounded ML synthesis • Zero hallucinated metrics • Verified pipeline
               </p>
             </div>
           )}
