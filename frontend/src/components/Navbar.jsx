@@ -2,12 +2,25 @@ import React from 'react';
 
 const Navbar = () => {
   return (
-    <nav className="w-full flex justify-between items-center py-6 px-12 bg-transparent">
-      <div className="text-[#E89F4C] text-xl font-medium tracking-wide">
-        CompenseyAI
+    <nav className="w-full flex justify-between items-center py-5 px-6 md:px-12 border-b border-white/[0.07] bg-black/90 backdrop-blur-2xl sticky top-0 z-40">
+      <div className="flex items-center gap-3.5">
+        <div className="w-8 h-8 rounded border border-[#D4AF37]/60 bg-gradient-to-br from-[#1C1810] via-black to-[#2A2312] flex items-center justify-center shadow-[0_0_15px_rgba(212,175,55,0.15)]">
+          <span className="font-['Cinzel'] text-[#D4AF37] font-bold text-sm tracking-wider">C</span>
+        </div>
+        <div className="flex items-baseline gap-2">
+          <span className="font-['Cinzel'] text-white text-lg font-bold tracking-[0.25em] uppercase">Compensey</span>
+          <span className="text-[#D4AF37] text-[10px] font-mono font-semibold tracking-widest uppercase">Intelligence</span>
+        </div>
       </div>
-      <div className="text-[#E89F4C] text-sm font-medium tracking-wide cursor-pointer hover:opacity-80 transition-opacity">
-        ABOUT US
+
+      <div className="flex items-center gap-6">
+        <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-neutral-950 border border-neutral-800 text-[10px] font-mono tracking-widest text-neutral-300">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+          <span className="text-neutral-400 uppercase">Deterministic ML Suite</span>
+        </div>
+        <div className="text-[11px] font-mono uppercase tracking-widest text-[#D4AF37]/80 border-b border-[#D4AF37]/30 pb-0.5">
+          Executive Tier
+        </div>
       </div>
     </nav>
   );
