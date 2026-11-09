@@ -14,7 +14,7 @@ const Navbar = ({ onReplayIntro }) => {
 
   return (
     <nav
-      className={`w-full flex justify-between items-center px-6 md:px-12 sticky top-0 z-50 transition-all duration-300 ease-in-out ${
+      className={`w-full flex justify-between items-center px-6 md:px-12 sticky top-0 z-40 transition-all duration-300 ease-in-out ${
         isScrolled
           ? 'py-3.5 bg-black/35 backdrop-blur-md border-b border-white/[0.08] shadow-[0_8px_32px_rgba(0,0,0,0.6)]'
           : 'py-5 bg-transparent border-b border-white/[0.04]'

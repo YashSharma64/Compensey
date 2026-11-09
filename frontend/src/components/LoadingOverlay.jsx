@@ -56,7 +56,7 @@ const LoadingOverlay = ({ messages = ["Loading analysis..."], progressData }) =>
   const tel = progressData?.telemetry || {};
 
   return (
-    <div className="fixed inset-0 bg-black/95 backdrop-blur-2xl z-50 flex flex-col items-center justify-center px-4 transition-all duration-300">
+    <div className="fixed inset-0 bg-black/95 backdrop-blur-2xl z-[90] flex flex-col items-center justify-center px-4 transition-all duration-300">
       <div className="w-full max-w-2xl bg-[#050505] border border-[#D4AF37]/30 rounded-2xl p-6 sm:p-8 shadow-[0_0_60px_rgba(212,175,55,0.08)]">
         
         {/* Header telemetry badge */}

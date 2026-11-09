@@ -121,7 +121,7 @@ const SplashIntro = ({ onComplete }) => {
 
   return (
     <div
-      className={`fixed inset-0 z-50 bg-black flex items-center justify-center transition-opacity duration-700 pointer-events-auto select-none overflow-hidden ${
+      className={`fixed inset-0 z-[100] bg-black flex items-center justify-center transition-opacity duration-700 pointer-events-auto select-none overflow-hidden ${
         backdropFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
@@ -139,7 +139,7 @@ const SplashIntro = ({ onComplete }) => {
             transformOrigin: '0 0',
             ...transformStyle,
           }}
-          className="flex items-center gap-3.5 pointer-events-none select-none z-50 will-change-transform"
+          className="flex items-center gap-3.5 pointer-events-none select-none z-[101] will-change-transform"
         >
           {/* [ C ] Logo Box */}
           <div
