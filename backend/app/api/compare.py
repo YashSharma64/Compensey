@@ -158,6 +158,8 @@ async def _execute_scoring_pipeline(
         "growth_score_b": round(m["growth_b"], 2),
         "risk_score_a": round(m["risk_a"], 4),
         "risk_score_b": round(m["risk_b"], 4),
+        "composite_score_a": round(m["score_a"], 3),
+        "composite_score_b": round(m["score_b"], 3),
         "explanation": explanations,
         "shap_insight": shap_insight,
         "raw_drivers": shap_drivers if isinstance(shap_drivers, list) else [],
@@ -212,8 +214,8 @@ async def compare_custom_files(
             raw_a = pd.read_csv(io.BytesIO(content_a))
             raw_b = pd.read_csv(io.BytesIO(content_b))
 
-            df_a, audit_a = normalize_review_dataframe(raw_a)
-            df_b, audit_b = normalize_review_dataframe(raw_b)
+            df_a, audit_a = normalize_review_dataframe(raw_a, company_name=company_a)
+            df_b, audit_b = normalize_review_dataframe(raw_b, company_name=company_b)
 
             msg = f"Normalized {company_a} ({audit_a['clean_rows']} rows) & {company_b} ({audit_b['clean_rows']} rows)"
             norm_tel = {"audit_a": audit_a, "audit_b": audit_b}
@@ -262,8 +264,8 @@ async def compare_kaggle(request: KaggleCompareRequest):
             raw_b = fetch_kaggle_dataset(ref_b, request.company_b)
 
             yield _make_event("schema", 26, "Agentic Schema Normalizer active...", 1, start_time, {"status": "normalizing"})
-            df_a, audit_a = normalize_review_dataframe(raw_a)
-            df_b, audit_b = normalize_review_dataframe(raw_b)
+            df_a, audit_a = normalize_review_dataframe(raw_a, company_name=request.company_a)
+            df_b, audit_b = normalize_review_dataframe(raw_b, company_name=request.company_b)
 
             audit_info = {"company_a": audit_a, "company_b": audit_b, "kaggle_ref_a": ref_a, "kaggle_ref_b": ref_b}
             async for chunk in _execute_scoring_pipeline(df_a, df_b, request.company_a, request.company_b, start_time, audit_info):
