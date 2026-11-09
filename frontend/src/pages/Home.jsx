@@ -4,9 +4,10 @@ import LoadingOverlay from '../components/LoadingOverlay';
 import CustomUploadRoom from '../components/CustomUploadRoom';
 import FeaturePillars from '../components/FeaturePillars';
 import { compareCompanies, compareCustomFiles, compareKaggleDatasets, warmupBackend } from '../api/compare';
+import { mapDossierToResult } from '../api/dossiers';
 import { LOADING_STAGES, VALID_PRESETS } from '../constants/stages';
 
-const Home = ({ onAnalyze, onReplayIntro, onOpenDossiers }) => {
+const Home = ({ onAnalyze, onReplayIntro, onOpenDossiers, currentUser, onOpenAuth, onSignOut }) => {
   const [mode, setMode] = useState('preset'); // 'preset' | 'kaggle' | 'custom'
   const [companyA, setCompanyA] = useState('');
   const [companyB, setCompanyB] = useState('');
@@ -84,37 +85,20 @@ const Home = ({ onAnalyze, onReplayIntro, onOpenDossiers }) => {
     try {
       let data;
       if (mode === 'preset') {
-        data = await compareCompanies(companyA, companyB, (prog) => setProgressData(prog));
+        data = await compareCompanies(companyA, companyB, (prog) => setProgressData(prog), currentUser?.id);
       } else if (mode === 'kaggle') {
-        data = await compareKaggleDatasets(companyA, null, companyB, null, (prog) => setProgressData(prog));
+        data = await compareKaggleDatasets(companyA, null, companyB, null, (prog) => setProgressData(prog), currentUser?.id);
       } else {
-        data = await compareCustomFiles(fileA, fileB, nameA, nameB, (prog) => setProgressData(prog));
+        data = await compareCustomFiles(fileA, fileB, nameA, nameB, (prog) => setProgressData(prog), currentUser?.id);
       }
 
-      const winner = data.winner;
-      const loser = winner === (mode === 'custom' ? nameA : companyA) ? (mode === 'custom' ? nameB : companyB) : (mode === 'custom' ? nameA : companyA);
+      const mappedData = mapDossierToResult(data);
+      if (mode === 'custom' && mappedData) {
+        mappedData.companyA = nameA;
+        mappedData.companyB = nameB;
+      }
 
-      const mappedData = {
-        winner,
-        loser,
-        companyA: mode === 'custom' ? nameA : companyA,
-        companyB: mode === 'custom' ? nameB : companyB,
-        metrics: {
-          sentiment: { a: data.sentiment_score_a, b: data.sentiment_score_b },
-          growth: { a: data.growth_score_a, b: data.growth_score_b },
-          risk: { a: data.risk_score_a, b: data.risk_score_b },
-          composite: {
-            a: data.composite_score_a ?? Number(((data.sentiment_score_a * 0.4) + (data.growth_score_a * 0.4) + ((1 - data.risk_score_a) * 0.2)).toFixed(3)),
-            b: data.composite_score_b ?? Number(((data.sentiment_score_b * 0.4) + (data.growth_score_b * 0.4) + ((1 - data.risk_score_b) * 0.2)).toFixed(3))
-          }
-        },
-        reasons: data.explanation,
-        insight: data.shap_insight,
-        raw_drivers: data.raw_drivers || null,
-        audit: data.audit || null
-      };
-
-      if (onAnalyze) onAnalyze(mappedData);
+      if (onAnalyze && mappedData) onAnalyze(mappedData);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -127,7 +111,13 @@ const Home = ({ onAnalyze, onReplayIntro, onOpenDossiers }) => {
     <div className="min-h-screen w-full bg-black text-[#F8FAFC] font-['Plus_Jakarta_Sans'] selection:bg-[#D4AF37] selection:text-black flex flex-col relative overflow-x-clip">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[500px] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#D4AF37]/15 via-black/80 to-transparent blur-3xl pointer-events-none -z-10" />
 
-      <Navbar onReplayIntro={onReplayIntro} onOpenDossiers={onOpenDossiers} />
+      <Navbar
+        onReplayIntro={onReplayIntro}
+        onOpenDossiers={onOpenDossiers}
+        currentUser={currentUser}
+        onOpenAuth={onOpenAuth}
+        onSignOut={onSignOut}
+      />
 
       <main className="flex-grow flex flex-col items-center justify-center px-4 md:px-8 w-full max-w-6xl mx-auto py-12">
         <div className="text-center mb-10 max-w-3xl">
