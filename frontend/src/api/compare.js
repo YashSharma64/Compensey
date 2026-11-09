@@ -85,6 +85,28 @@ export async function compareCustomFiles(fileA, fileB, companyA, companyB, onPro
   return _consumeSseStream(response, onProgress);
 }
 
+export async function searchKaggleDatasets(query) {
+  if (!query || !query.trim()) return [];
+  const response = await fetch(`${BASE_URL}/kaggle/search?query=${encodeURIComponent(query.trim())}`);
+  if (!response.ok) return [];
+  const data = await response.json();
+  return data.results || [];
+}
+
+export async function compareKaggleDatasets(companyA, datasetA, companyB, datasetB, onProgress) {
+  const response = await fetch(`${BASE_URL}/compare/kaggle`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    body: JSON.stringify({
+      company_a: companyA,
+      dataset_a: datasetA || null,
+      company_b: companyB,
+      dataset_b: datasetB || null,
+    }),
+  });
+  return _consumeSseStream(response, onProgress);
+}
+
 export async function getStrategy(companyA, companyB, metricsA, metricsB, question, drivers) {
   const response = await fetch(`${BASE_URL}/strategy`, {
     method: 'POST',
