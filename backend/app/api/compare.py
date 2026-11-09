@@ -4,6 +4,7 @@ import io
 import json
 import logging
 import time
+import uuid
 from typing import Any, AsyncGenerator, Dict, Optional
 
 from fastapi import APIRouter, File, Form, UploadFile
@@ -17,6 +18,7 @@ from app.services.feature_engineer import calculate_growth_score, prepare_featur
 from app.services.kaggle_service import fetch_kaggle_dataset, search_kaggle_datasets
 from app.services.ml_models import get_risk_score, get_sentiment_score, models
 from app.services.schema_normalizer import MAX_FILE_BYTES, normalize_review_dataframe
+from app.services.supabase_client import save_dossier
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -27,22 +29,13 @@ def _get_hash(s: str) -> float:
 
 
 def _make_event(
-    stage: str,
-    progress: int,
-    message: str,
-    milestone: int,
-    start_time: float,
-    telemetry: Optional[Dict[str, Any]] = None,
-    result: Optional[Dict[str, Any]] = None,
+    stage: str, progress: int, message: str, milestone: int, start_time: float,
+    telemetry: Optional[Dict[str, Any]] = None, result: Optional[Dict[str, Any]] = None,
 ) -> str:
     elapsed_ms = int((time.time() - start_time) * 1000)
     payload: Dict[str, Any] = {
-        "stage": stage,
-        "progress": progress,
-        "message": message,
-        "milestone": milestone,
-        "elapsed_ms": elapsed_ms,
-        "telemetry": telemetry or {},
+        "stage": stage, "progress": progress, "message": message,
+        "milestone": milestone, "elapsed_ms": elapsed_ms, "telemetry": telemetry or {},
     }
     if result is not None:
         payload["result"] = result
@@ -127,6 +120,10 @@ async def _execute_scoring_pipeline(
     )
 
     final_result = {
+        "id": str(uuid.uuid4()),
+        "company_a": company_a,
+        "company_b": company_b,
+        "mode": (audit_metadata or {}).get("source_type", "preset"),
         "winner": m["winner"],
         "sentiment_score_a": round(m["sent_a"], 2),
         "sentiment_score_b": round(m["sent_b"], 2),
@@ -141,28 +138,29 @@ async def _execute_scoring_pipeline(
         "raw_drivers": shap_drivers if isinstance(shap_drivers, list) else [],
         "audit": audit_metadata,
     }
+    try:
+        await save_dossier(final_result)
+    except Exception as exc:
+        logger.warning(f"[compare] Dossier auto-save non-fatal: {exc}")
+
     logger.info(f"[compare] Complete in {time.time() - start_time:.2f}s, winner={m['winner']}")
     yield _make_event("complete", 100, "Intelligence brief ready", 5, start_time, {"status": "success"}, final_result)
 
 
 def _format_audit_meta(
-    comp_name: str,
-    ref: Optional[str],
-    url: Optional[str],
-    df: pd.DataFrame,
-    audit_base: Optional[Dict[str, Any]] = None,
+    comp: str, ref: Optional[str], url: Optional[str], df: pd.DataFrame, base_audit: Optional[Dict[str, Any]] = None
 ) -> Dict[str, Any]:
-    base = audit_base or {}
+    b = base_audit or {}
     d = pd.to_datetime(df["date"], errors="coerce").dropna() if "date" in df.columns else pd.Series([], dtype="datetime64[ns]")
     return {
-        **base,
-        "company_name": comp_name,
+        **b,
+        "company_name": comp,
         "dataset_ref": ref or "Curated Benchmark Repository",
         "dataset_url": url,
         "clean_rows": str(len(df)),
-        "date_start": base.get("date_start") or (d.min().strftime("%Y-%m-%d") if not d.empty else None),
-        "date_end": base.get("date_end") or (d.max().strftime("%Y-%m-%d") if not d.empty else None),
-        "text_column": base.get("text_column", "review_text"),
+        "date_start": b.get("date_start") or (d.min().strftime("%Y-%m-%d") if not d.empty else None),
+        "date_end": b.get("date_end") or (d.max().strftime("%Y-%m-%d") if not d.empty else None),
+        "text_column": b.get("text_column", "review_text"),
     }
 
 
@@ -261,10 +259,9 @@ async def compare_kaggle(request: KaggleCompareRequest):
             ref_a = request.dataset_a or (search_a[0]["ref"] if search_a else None)
             ref_b = request.dataset_b or (search_b[0]["ref"] if search_b else None)
 
-            if not ref_a:
-                raise FileNotFoundError(f"Data is not available yet for '{request.company_a}'. Add CSV file manually in Custom Data Room.")
-            if not ref_b:
-                raise FileNotFoundError(f"Data is not available yet for '{request.company_b}'. Add CSV file manually in Custom Data Room.")
+            if not ref_a or not ref_b:
+                missing = request.company_a if not ref_a else request.company_b
+                raise FileNotFoundError(f"Data is not available yet for '{missing}'. Add CSV file manually in Custom Data Room.")
 
             msg_fetch = f"Ingesting Kaggle datasets for {request.company_a} & {request.company_b}..."
             fetch_tel = {"ref_a": ref_a, "ref_b": ref_b}
