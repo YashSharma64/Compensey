@@ -6,17 +6,27 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.services.supabase_client import get_dossier_by_id, list_dossiers
+from app.services.supabase_client import get_dossier_by_id, get_public_auth_config, list_dossiers
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
+@router.get("/auth/config")
+@router.get("/api/auth/config")
+async def get_auth_config() -> Dict[str, Any]:
+    """Returns public client authentication configuration."""
+    return get_public_auth_config()
+
+
 @router.get("/dossiers")
 @router.get("/api/dossiers")
-async def get_all_dossiers(limit: int = Query(25, ge=1, le=100)) -> Dict[str, Any]:
+async def get_all_dossiers(
+    limit: int = Query(25, ge=1, le=100),
+    user_id: Optional[str] = Query(None),
+) -> Dict[str, Any]:
     """Retrieves chronological competitor intelligence dossiers."""
-    items = await list_dossiers(limit=limit)
+    items = await list_dossiers(limit=limit, user_id=user_id)
     return {"dossiers": items, "count": len(items)}
 
 
