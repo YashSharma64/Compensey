@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Home from './pages/Home';
 import Result from './pages/Result';
 import SplashIntro from './components/SplashIntro';
+import DossierDrawer from './components/DossierDrawer';
+import { fetchDossierById, mapDossierToResult } from './api/dossiers';
 
 const INTRO_SEEN_KEY = 'compensey_splash_seen';
 
@@ -12,6 +14,9 @@ function App() {
       if (urlParams.get('intro') === 'true') {
         return true;
       }
+      if (urlParams.get('dossier')) {
+        return false;
+      }
       return sessionStorage.getItem(INTRO_SEEN_KEY) !== 'true';
     } catch {
       return false;
@@ -20,6 +25,28 @@ function App() {
 
   const [view, setView] = useState('home'); // 'home' | 'result'
   const [data, setData] = useState(null);
+  const [isDossiersOpen, setIsDossiersOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      const dossierId = urlParams.get('dossier');
+      if (dossierId) {
+        fetchDossierById(dossierId).then((raw) => {
+          if (raw) {
+            const mapped = mapDossierToResult(raw);
+            if (mapped) {
+              setData(mapped);
+              setView('result');
+              setShowSplash(false);
+            }
+          }
+        });
+      }
+    } catch (err) {
+      console.warn('[app] URL dossier parsing error:', err);
+    }
+  }, []);
 
   const handleSplashComplete = () => {
     setShowSplash(false);
@@ -35,20 +62,60 @@ function App() {
   const handleAnalyze = (resultData) => {
     setData(resultData);
     setView('result');
+    if (resultData?.id) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('dossier', resultData.id);
+        window.history.pushState({}, '', url.toString());
+      } catch {}
+    }
   };
 
   const handleBack = () => {
     setView('home');
     setData(null);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('dossier');
+      window.history.pushState({}, '', url.pathname);
+    } catch {}
+  };
+
+  const handleSelectDossier = (dossier) => {
+    const mapped = mapDossierToResult(dossier);
+    if (mapped) {
+      setData(mapped);
+      setView('result');
+      setIsDossiersOpen(false);
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('dossier', dossier.id);
+        window.history.pushState({}, '', url.toString());
+      } catch {}
+    }
   };
 
   return (
     <>
       {showSplash && <SplashIntro onComplete={handleSplashComplete} />}
+      <DossierDrawer
+        isOpen={isDossiersOpen}
+        onClose={() => setIsDossiersOpen(false)}
+        onSelectDossier={handleSelectDossier}
+      />
       {view === 'home' ? (
-        <Home onAnalyze={handleAnalyze} onReplayIntro={handleReplayIntro} />
+        <Home
+          onAnalyze={handleAnalyze}
+          onReplayIntro={handleReplayIntro}
+          onOpenDossiers={() => setIsDossiersOpen(true)}
+        />
       ) : (
-        <Result data={data} onBack={handleBack} onReplayIntro={handleReplayIntro} />
+        <Result
+          data={data}
+          onBack={handleBack}
+          onReplayIntro={handleReplayIntro}
+          onOpenDossiers={() => setIsDossiersOpen(true)}
+        />
       )}
     </>
   );
