@@ -61,21 +61,22 @@ async function _consumeSseStream(response, onProgress) {
   return result;
 }
 
-export async function compareCompanies(companyA, companyB, onProgress) {
+export async function compareCompanies(companyA, companyB, onProgress, userId = null) {
   const response = await fetch(`${BASE_URL}/compare`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-    body: JSON.stringify({ company_a: companyA, company_b: companyB }),
+    body: JSON.stringify({ company_a: companyA, company_b: companyB, user_id: userId || null }),
   });
   return _consumeSseStream(response, onProgress);
 }
 
-export async function compareCustomFiles(fileA, fileB, companyA, companyB, onProgress) {
+export async function compareCustomFiles(fileA, fileB, companyA, companyB, onProgress, userId = null) {
   const formData = new FormData();
   formData.append('file_a', fileA);
   formData.append('file_b', fileB);
   formData.append('company_a', companyA || 'Company A');
   formData.append('company_b', companyB || 'Company B');
+  if (userId) formData.append('user_id', userId);
 
   const response = await fetch(`${BASE_URL}/compare/custom`, {
     method: 'POST',
@@ -93,7 +94,7 @@ export async function searchKaggleDatasets(query) {
   return data.results || [];
 }
 
-export async function compareKaggleDatasets(companyA, datasetA, companyB, datasetB, onProgress) {
+export async function compareKaggleDatasets(companyA, datasetA, companyB, datasetB, onProgress, userId = null) {
   const response = await fetch(`${BASE_URL}/compare/kaggle`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
@@ -102,6 +103,7 @@ export async function compareKaggleDatasets(companyA, datasetA, companyB, datase
       dataset_a: datasetA || null,
       company_b: companyB,
       dataset_b: datasetB || null,
+      user_id: userId || null,
     }),
   });
   return _consumeSseStream(response, onProgress);
