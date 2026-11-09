@@ -15,7 +15,7 @@
 
 *Deterministic Machine Learning decides. Explainable AI attributes. Generative AI presents.*
 
-[Live Web Application](https://compensey.vercel.app) | [GitHub Repository](https://github.com/YashSharma64/Compensey) | [Backlog and Architecture Decisions](backlog/)
+[Live Web Application](https://compensey.vercel.app) | [GitHub Repository](https://github.com/YashSharma64/Compensey)
 
 </div>
 
@@ -52,41 +52,45 @@ Compensey implements a **Compound AI Architecture**:
 
 ```mermaid
 flowchart TD
-    subgraph INGESTION["1. Ingestion & Schema Normalization"]
-        A[Preset Benchmarks\nZomato vs Swiggy] --> D[Agentic Schema Normalizer]
-        B[Live Kaggle REST API v1\nBearer KGAT Auth] --> D
-        C[Custom Data Room\nClient CSV Upload] --> D
-        D -->|Validate Real Text\nReject URLs & IDs| E[Clean Review Tensors]
+    subgraph INGESTION["1. Ingestion and Schema Normalization"]
+        A["Preset Benchmarks: Zomato vs Swiggy"] --> D["Agentic Schema Normalizer"]
+        B["Live Kaggle REST API v1: Bearer KGAT Auth"] --> D
+        C["Custom Data Room: Client CSV Upload"] --> D
+        D --> E["Clean Review Tensors: Valid Text Verified"]
     end
 
     subgraph TELEMETRY["2. Real-Time Streaming Telemetry"]
-        E --> F[FastAPI SSE Telemetry Stream\n/compare/kaggle | /compare/custom]
-        F --> G[Client Real-Time Progress Bar\n7 Monotonic Execution Stages]
+        E --> F["FastAPI SSE Telemetry Stream: /compare/kaggle or /compare/custom"]
+        F --> G["Client Real-Time Progress Bar: 7 Monotonic Execution Stages"]
     end
 
     subgraph DETERMINISTIC_ML["3. Deterministic Scikit-Learn Pipelines"]
-        E --> H[Sentiment Engine\nTF-IDF + Logistic Regression]
-        E --> I[Growth Engine\nWeek-over-Week Volume Velocity]
-        E --> J[Stability Engine\nIsolation Forest Anomaly Detection]
+        E --> H["Sentiment Engine: TF-IDF and Logistic Regression"]
+        E --> I["Growth Engine: Week-over-Week Volume Velocity"]
+        E --> J["Stability Engine: Isolation Forest Anomaly Detection"]
         
-        H --> K["Sentiment Score (40%)"]
-        I --> L["Growth Velocity (40%)"]
-        J --> M["Stability Index (20%)\n1 - Anomaly Rate"]
+        H --> K["Sentiment Score: 40% Weight"]
+        I --> L["Growth Velocity: 40% Weight"]
+        J --> M["Stability Index: 20% Weight"]
         
-        K & L & M --> N["Composite Scoring Engine\n(Sent * 0.4) + (Growth * 0.4) + (Stab * 0.2)"]
-        N --> O[Deterministic Winner Declared]
+        K --> N["Composite Scoring Engine: 40% Sentiment + 40% Growth + 20% Stability"]
+        L --> N
+        M --> N
+        N --> O["Deterministic Winner Declared"]
     end
 
-    subgraph EXPLAINABLE_AI["4. Explainability & Attribution"]
-        E --> P[SHAP TreeExplainer]
-        P --> Q[Empirical Feature Drivers\nCustomer Rating vs Review Length]
+    subgraph EXPLAINABLE_AI["4. Explainability and Attribution"]
+        E --> P["SHAP TreeExplainer"]
+        P --> Q["Empirical Feature Drivers: Customer Rating vs Review Length"]
     end
 
-    subgraph PRESENTATION["5. Presentation & Strategic Synthesis"]
-        O & Q --> R{Gemini API Online?}
-        R -->|Yes| S[Gemini 2.5 Flash\nMcKinsey Structured Memo]
-        R -->|No / Timeout| T[Deterministic Fallback Engine\nTemplate-Based Strategy Memo]
-        S & T --> U[Executive Cockpit UI\n3-Pillar Dashboard + Scenario Engine]
+    subgraph PRESENTATION["5. Presentation and Strategic Synthesis"]
+        O --> R{"Gemini API Online?"}
+        Q --> R
+        R -->|Yes| S["Gemini 2.5 Flash: McKinsey Structured Memo"]
+        R -->|No or Timeout| T["Deterministic Fallback Engine: Template-Based Strategy Memo"]
+        S --> U["Executive Cockpit UI: 3-Pillar Dashboard and Scenario Engine"]
+        T --> U
     end
 ```
 
@@ -108,11 +112,11 @@ $$\text{Composite Score} = (0.40 \times \text{Sentiment}) + (0.40 \times \text{G
 - **Model**: Volume Velocity Ratio.
 - **Basis**: Compares review counts in the most recent 7-day window ($N_{\text{recent}}$) against the preceding 7-day baseline ($N_{\text{prior}}$).
 - **Formula**:
-  $$\text{Growth Ratio} = \frac{N_{\text{recent}}}{N_{\text{prior}}}, \quad \text{Growth Score} = \min(\max(\text{Growth Ratio} \times 0.5, 0.0), 1.0)$$
+  $$\text{Growth Ratio} = \frac{N_{\text{recent}}}{N_{\text{prior}}}, \quad \text{Growth Score} = \min\left(\max(\text{Growth Ratio} \times 0.5, 0.0), 1.0\right)$$
 
 ### 3. Operational Stability Index (20% Weight)
 - **Model**: Scikit-Learn Isolation Forest (`contamination=0.10`).
-- **Basis**: Detects statistical anomalies in the joint distribution of customer star ratings and review character lengths ($X = [\text{rating}, \text{review\_length}]$).
+- **Basis**: Detects statistical anomalies in the joint distribution of customer star ratings and review character lengths (`X = [rating, review_length]`).
 - **Formula**:
   $$\text{Anomaly Risk} = \text{Mean}(\text{Predictions} == -1)$$
   $$\text{Stability Index} = 1.0 - \text{Anomaly Risk}$$
@@ -263,22 +267,6 @@ curl -X POST http://localhost:8000/api/strategy \
 3. **Memory Safeguards for Free-Tier Hosting**: Automatic Kaggle dataset query filtering (`&maxSize=26214400`) prevents Out-Of-Memory (OOM) crashes on Render free-tier instances.
 4. **Data Sanitization**: All error messages sanitize backend stack traces and file paths before returning responses to the browser.
 5. **Cold-Start Resilience**: The health endpoint (`GET /`) remains lightweight with zero model loading, ensuring fast container wake-up.
-
----
-
-## Project Memory and Backlog Register
-
-Compensey maintains a complete architectural decision record (ADR) history in [`backlog/`](backlog/):
-
-- [`backlog/001-dark-theme-ui.md`](backlog/001-dark-theme-ui.md) - Initial dark aesthetic implementation.
-- [`backlog/002-luxury-black-ui.md`](backlog/002-luxury-black-ui.md) - Executive luxury design overhaul.
-- [`backlog/003-phase1-custom-csv-upload.md`](backlog/003-phase1-custom-csv-upload.md) - Custom Data Room and Schema Normalizer.
-- [`backlog/004-phase2-kaggle-integration.md`](backlog/004-phase2-kaggle-integration.md) - Live Kaggle REST API v1 integration.
-- [`backlog/005-phase3-realtime-telemetry.md`](backlog/005-phase3-realtime-telemetry.md) - Real-time SSE telemetry streaming pipeline.
-- [`backlog/006-zero-synthetic-live-kaggle.md`](backlog/006-zero-synthetic-live-kaggle.md) - Zero-synthetic hardening and Kaggle Bearer authentication.
-- [`backlog/007-cinematic-splash-intro.md`](backlog/007-cinematic-splash-intro.md) - Brand splash animation and subpixel navbar docking.
-- [`backlog/008-decision-transparency-auditability.md`](backlog/008-decision-transparency-auditability.md) - Three-pillar consulting scoring dashboard and audit trail.
-- [`backlog/009-strict-review-validation.md`](backlog/009-strict-review-validation.md) - Strict review text validation and provenance rejection gate.
 
 ---
 
