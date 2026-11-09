@@ -29,6 +29,16 @@ def _get_supabase_config() -> Optional[tuple[str, str]]:
     return url.rstrip("/"), key
 
 
+def get_public_auth_config() -> Dict[str, Optional[str]]:
+    """Returns safe public connection parameters for client authentication."""
+    config = _get_supabase_config()
+    if not config:
+        return {"supabase_url": None, "supabase_key": None}
+    url, key = config
+    pub_key = os.getenv("SUPABASE_PUBLISHABLE_KEY") or os.getenv("SUPABASE_ANON_KEY") or key
+    return {"supabase_url": url, "supabase_key": pub_key}
+
+
 async def save_dossier(data: Dict[str, Any]) -> Dict[str, Any]:
     """Persists a completed competitor dossier to Supabase with in-memory fallback."""
     dossier_id = data.get("id") or str(uuid.uuid4())
@@ -54,6 +64,8 @@ async def save_dossier(data: Dict[str, Any]) -> Dict[str, Any]:
         "audit": data.get("audit") or {},
         "created_at": data.get("created_at") or now_iso,
     }
+    if data.get("user_id"):
+        record["user_id"] = data["user_id"]
 
     # Save to local cache first
     _IN_MEMORY_DOSSIERS[dossier_id] = record
@@ -86,12 +98,13 @@ async def save_dossier(data: Dict[str, Any]) -> Dict[str, Any]:
     return record
 
 
-async def list_dossiers(limit: int = 25) -> List[Dict[str, Any]]:
+async def list_dossiers(limit: int = 25, user_id: Optional[str] = None) -> List[Dict[str, Any]]:
     """Retrieves chronological list of saved dossiers from Supabase or local cache."""
     config = _get_supabase_config()
     if config:
         url, key = config
-        endpoint = f"{url}/rest/v1/dossiers?select=*&order=created_at.desc&limit={limit}"
+        user_filter = f"&user_id=eq.{user_id.strip()}" if user_id and user_id.strip() else ""
+        endpoint = f"{url}/rest/v1/dossiers?select=*&order=created_at.desc&limit={limit}{user_filter}"
         headers = {
             "apikey": key,
             "Authorization": f"Bearer {key}",
@@ -107,6 +120,8 @@ async def list_dossiers(limit: int = 25) -> List[Dict[str, Any]]:
 
     # Fallback to local cache sorted by created_at descending
     cached = list(_IN_MEMORY_DOSSIERS.values())
+    if user_id and user_id.strip():
+        cached = [d for d in cached if d.get("user_id") == user_id.strip()]
     cached.sort(key=lambda d: d.get("created_at", ""), reverse=True)
     return cached[:limit]
 
