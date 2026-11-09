@@ -28,6 +28,12 @@ DATE_CANDIDATES = [
     "date", "timestamp", "created_at", "review_date", "time", "datetime", "posted_date"
 ]
 
+DISQUALIFIED_NAME_SUBSTRINGS = [
+    "url", "urls", "link", "links", "href", "id", "uuid", "guid", "email",
+    "phone", "hash", "token", "address", "zip", "postal", "website",
+    "image", "photo", "author", "user", "username", "source"
+]
+
 
 def _match_by_name(columns: list[str], candidates: list[str]) -> Optional[str]:
     lowered = {c.lower().strip().replace(" ", "_"): c for c in columns}
@@ -41,15 +47,64 @@ def _match_by_name(columns: list[str], candidates: list[str]) -> Optional[str]:
     return None
 
 
-def _find_text_column(df: pd.DataFrame) -> Optional[str]:
-    matched = _match_by_name(list(df.columns), TEXT_CANDIDATES)
+def _is_valid_review_text_series(series: pd.Series) -> Tuple[bool, str]:
+    """Validates that a series contains genuine human review sentences rather than URLs or IDs."""
+    clean = series.dropna().astype(str).str.strip()
+    clean = clean[clean != ""]
+    if len(clean) == 0:
+        return False, "Column is completely empty"
+
+    sample = clean.head(100)
+
+    # Check 1: Web URLs or links
+    url_matches = sample.apply(
+        lambda s: s.lower().startswith(("http://", "https://", "www.")) or ("://" in s and " " not in s)
+    )
+    if (url_matches.sum() / len(sample)) > 0.15:
+        return False, "Column contains web URLs or links rather than customer review sentences"
+
+    # Check 2: Average word count (reviews must have sentences)
+    word_counts = sample.apply(lambda s: len(s.split()))
+    avg_words = word_counts.mean()
+    if avg_words < 2.5:
+        return False, f"Average text length is too short ({avg_words:.1f} words/entry; genuine reviews require sentence feedback)"
+
+    # Check 3: Repetitive codes or identifiers
+    if len(sample) >= 20 and (sample.nunique() / len(sample)) < 0.05:
+        return False, "Column contains repetitive categorical codes rather than varied customer reviews"
+
+    return True, "Valid natural language review text"
+
+
+def _find_text_column(df: pd.DataFrame) -> Tuple[Optional[str], Optional[str]]:
+    """Returns (valid_column_name, rejection_reason)."""
+    candidates_filtered = [
+        c for c in TEXT_CANDIDATES
+        if not any(disq in c.lower() for disq in DISQUALIFIED_NAME_SUBSTRINGS)
+    ]
+    matched = _match_by_name(list(df.columns), candidates_filtered)
     if matched:
-        return matched
-    str_cols = [c for c in df.columns if df[c].dtype == object]
+        is_valid, reason = _is_valid_review_text_series(df[matched])
+        if is_valid:
+            return matched, None
+
+    # Fallback to string columns that are not disqualified by name
+    str_cols = [
+        c for c in df.columns
+        if df[c].dtype == object and not any(disq in c.lower() for disq in DISQUALIFIED_NAME_SUBSTRINGS)
+    ]
     if not str_cols:
-        return None
-    # Pick column with largest average string length
-    return max(str_cols, key=lambda c: df[c].fillna("").astype(str).str.len().mean())
+        return None, "No natural language text columns found (string columns only contain URLs, IDs, or metadata)"
+
+    sorted_cols = sorted(str_cols, key=lambda c: df[c].fillna("").astype(str).str.len().mean(), reverse=True)
+    last_reason = "No candidate column met genuine customer review criteria."
+    for c in sorted_cols:
+        is_valid, reason = _is_valid_review_text_series(df[c])
+        if is_valid:
+            return c, None
+        last_reason = f"Detected column '{c}' was rejected: {reason}"
+
+    return None, last_reason
 
 
 def _find_rating_column(df: pd.DataFrame) -> Optional[str]:
@@ -113,21 +168,31 @@ def _normalize_ratings(series: pd.Series) -> pd.Series:
     return numeric.clip(1.0, 5.0)
 
 
-def normalize_review_dataframe(df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, str]]:
-    """Normalizes an arbitrary review DataFrame into standard schema."""
+def normalize_review_dataframe(
+    df: pd.DataFrame, company_name: str = "this company"
+) -> Tuple[pd.DataFrame, Dict[str, str]]:
+    """Normalizes an arbitrary review DataFrame into standard schema. Fails loudly on non-review data."""
     original_rows = len(df)
-    col_text = _find_text_column(df)
+    col_text, rejection_reason = _find_text_column(df)
     col_rating = _find_rating_column(df)
     col_date = _find_date_column(df)
 
-    if not col_text or not col_rating:
+    if not col_text:
         llm_map = _gemini_schema_map(df)
-        col_text = col_text or llm_map.get("review_text")
+        cand = llm_map.get("review_text")
+        if cand and cand in df.columns:
+            is_valid, _ = _is_valid_review_text_series(df[cand])
+            if is_valid:
+                col_text = cand
         col_rating = col_rating or llm_map.get("rating")
         col_date = col_date or llm_map.get("date")
 
     if not col_text:
-        raise ValueError("Could not detect a customer review text column in dataset.")
+        reason_msg = rejection_reason or "Dataset does not contain genuine customer review feedback."
+        raise FileNotFoundError(
+            f"Data is not available yet for '{company_name}'. Reason: {reason_msg}. "
+            f"Add CSV file manually in Custom Data Room."
+        )
 
     normalized = pd.DataFrame()
     normalized["review_text"] = df[col_text].fillna("").astype(str).str.strip()
@@ -161,5 +226,5 @@ def normalize_review_dataframe(df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str
         "original_rows": str(original_rows),
         "clean_rows": str(len(normalized)),
     }
-    logger.info(f"[normalizer] Audit: {audit}")
+    logger.info(f"[normalizer] Audit for {company_name}: {audit}")
     return normalized, audit
