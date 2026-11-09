@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import LoadingOverlay from '../components/LoadingOverlay';
-import { compareCompanies, compareCustomFiles, warmupBackend } from '../api/compare';
+import { compareCompanies, compareCustomFiles, compareKaggleDatasets, warmupBackend } from '../api/compare';
 
 const LOADING_STAGES = [
-  "Ingesting customer review datasets...",
+  "Connecting to Kaggle & review data stores...",
   "Agentic Schema Normalizer mapping columns...",
   "Running TF-IDF vectorization across reviews...",
   "Calculating review velocity & growth momentum...",
@@ -16,7 +16,7 @@ const LOADING_STAGES = [
 const VALID_PRESETS = ["zomato", "swiggy"];
 
 const Home = ({ onAnalyze }) => {
-  const [mode, setMode] = useState('preset'); // 'preset' | 'custom'
+  const [mode, setMode] = useState('preset'); // 'preset' | 'kaggle' | 'custom'
   const [companyA, setCompanyA] = useState('');
   const [companyB, setCompanyB] = useState('');
   const [fileA, setFileA] = useState(null);
@@ -30,6 +30,13 @@ const Home = ({ onAnalyze }) => {
   useEffect(() => {
     warmupBackend();
   }, []);
+
+  const handleQuickSelect = (compA, compB, targetMode = 'preset') => {
+    setMode(targetMode);
+    setCompanyA(compA);
+    setCompanyB(compB);
+    setError(null);
+  };
 
   const handleFileSelect = (file, target) => {
     if (!file) return;
@@ -63,7 +70,12 @@ const Home = ({ onAnalyze }) => {
         return;
       }
       if (!VALID_PRESETS.includes(nameA) || !VALID_PRESETS.includes(nameB)) {
-        setError('Preset mode supports Zomato vs Swiggy. Use "Custom Data Room" for other companies.');
+        setError('Preset mode supports Zomato vs Swiggy. Use "Kaggle Discovery" to compare other brands.');
+        return;
+      }
+    } else if (mode === 'kaggle') {
+      if (!nameA || !nameB) {
+        setError('Please specify both competitor brands for Kaggle discovery.');
         return;
       }
     } else {
@@ -79,18 +91,23 @@ const Home = ({ onAnalyze }) => {
     setProgressData(null);
 
     try {
-      const data = mode === 'preset'
-        ? await compareCompanies(companyA, companyB, (prog) => setProgressData(prog))
-        : await compareCustomFiles(fileA, fileB, nameA, nameB, (prog) => setProgressData(prog));
+      let data;
+      if (mode === 'preset') {
+        data = await compareCompanies(companyA, companyB, (prog) => setProgressData(prog));
+      } else if (mode === 'kaggle') {
+        data = await compareKaggleDatasets(companyA, null, companyB, null, (prog) => setProgressData(prog));
+      } else {
+        data = await compareCustomFiles(fileA, fileB, nameA, nameB, (prog) => setProgressData(prog));
+      }
 
       const winner = data.winner;
-      const loser = winner === nameA ? nameB : nameA;
+      const loser = winner === (mode === 'custom' ? nameA : companyA) ? (mode === 'custom' ? nameB : companyB) : (mode === 'custom' ? nameA : companyA);
 
       const mappedData = {
         winner,
         loser,
-        companyA: nameA,
-        companyB: nameB,
+        companyA: mode === 'custom' ? nameA : companyA,
+        companyB: mode === 'custom' ? nameB : companyB,
         metrics: {
           sentiment: { a: data.sentiment_score_a, b: data.sentiment_score_b },
           growth: { a: data.growth_score_a, b: data.growth_score_b },
@@ -139,16 +156,23 @@ const Home = ({ onAnalyze }) => {
             <button
               type="button"
               onClick={() => { setMode('preset'); setError(null); }}
-              className={`px-5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${mode === 'preset' ? 'bg-[#D4AF37] text-black font-bold shadow' : 'text-neutral-400 hover:text-white'}`}
+              className={`px-4 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${mode === 'preset' ? 'bg-[#D4AF37] text-black font-bold shadow' : 'text-neutral-400 hover:text-white'}`}
             >
               Preset Benchmark
             </button>
             <button
               type="button"
-              onClick={() => { setMode('custom'); setError(null); }}
-              className={`px-5 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${mode === 'custom' ? 'bg-[#D4AF37] text-black font-bold shadow' : 'text-neutral-400 hover:text-white'}`}
+              onClick={() => { setMode('kaggle'); setError(null); if (!companyA) { setCompanyA('uber'); setCompanyB('lyft'); } }}
+              className={`px-4 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${mode === 'kaggle' ? 'bg-[#D4AF37] text-black font-bold shadow' : 'text-neutral-400 hover:text-white'}`}
             >
-              Custom Data Room (Upload)
+              Kaggle Discovery
+            </button>
+            <button
+              type="button"
+              onClick={() => { setMode('custom'); setError(null); }}
+              className={`px-4 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${mode === 'custom' ? 'bg-[#D4AF37] text-black font-bold shadow' : 'text-neutral-400 hover:text-white'}`}
+            >
+              Custom Data Room
             </button>
           </div>
         </div>
@@ -157,64 +181,26 @@ const Home = ({ onAnalyze }) => {
           <div className="absolute -inset-px rounded-2xl border border-[#D4AF37]/20 pointer-events-none" />
 
           {error && (
-            <div className="mb-6 p-3.5 rounded-xl bg-red-950/40 border border-red-800/60 text-red-300 text-xs text-center font-mono animate-fade-in-up">
-              {error}
+            <div className="mb-6 p-4 rounded-xl bg-red-950/40 border border-red-800/60 text-red-300 text-xs font-mono animate-fade-in-up flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+              <span>{error}</span>
+              {mode !== 'custom' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('custom');
+                    if (companyA && !customNameA) setCustomNameA(companyA);
+                    if (companyB && !customNameB) setCustomNameB(companyB);
+                    setError(null);
+                  }}
+                  className="shrink-0 px-3 py-1.5 rounded-lg bg-[#D4AF37] text-black font-mono font-bold text-[11px] uppercase tracking-wider hover:bg-[#F0DCA6] transition-all cursor-pointer"
+                >
+                  Upload CSV Manually →
+                </button>
+              )}
             </div>
           )}
 
-          {mode === 'preset' ? (
-            <div>
-              <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-center justify-between w-full">
-                <div className="w-full relative group">
-                  <label className="block text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF37]/80 mb-2.5">Target Competitor A</label>
-                  <div className="bg-[#0A0A0A] border border-neutral-800 rounded-xl px-5 py-4 focus-within:border-[#D4AF37] focus-within:shadow-[0_0_15px_rgba(212,175,55,0.15)] transition-all duration-200">
-                    <input
-                      type="text"
-                      placeholder="zomato"
-                      value={companyA}
-                      onChange={(e) => setCompanyA(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeClick()}
-                      className="w-full font-['Cinzel'] text-2xl md:text-3xl font-bold text-white placeholder-neutral-700 bg-transparent outline-none tracking-wider uppercase"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-center shrink-0 my-[-6px] md:my-0 md:mt-6">
-                  <div className="w-11 h-11 rounded-full bg-black border border-[#D4AF37]/40 text-[#D4AF37] font-['Cinzel'] font-bold text-xs flex items-center justify-center shadow-[0_0_15px_rgba(212,175,55,0.12)]">
-                    VS
-                  </div>
-                </div>
-
-                <div className="w-full relative group">
-                  <label className="block text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF37]/80 mb-2.5">Target Competitor B</label>
-                  <div className="bg-[#0A0A0A] border border-neutral-800 rounded-xl px-5 py-4 focus-within:border-[#D4AF37] focus-within:shadow-[0_0_15px_rgba(212,175,55,0.15)] transition-all duration-200">
-                    <input
-                      type="text"
-                      placeholder="swiggy"
-                      value={companyB}
-                      onChange={(e) => setCompanyB(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeClick()}
-                      className="w-full font-['Cinzel'] text-2xl md:text-3xl font-bold text-white placeholder-neutral-700 bg-transparent outline-none tracking-wider uppercase"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-8 flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-neutral-900">
-                <div className="flex items-center gap-2 text-xs font-mono text-neutral-400">
-                  <span className="text-neutral-500 uppercase tracking-wider text-[11px]">Active Benchmark:</span>
-                  <button
-                    type="button"
-                    onClick={() => { setCompanyA('zomato'); setCompanyB('swiggy'); setError(null); }}
-                    className="px-3 py-1 rounded bg-[#0D0D0D] hover:bg-neutral-900 text-neutral-300 hover:text-[#D4AF37] transition-all border border-neutral-800 hover:border-[#D4AF37]/40 cursor-pointer font-medium text-xs tracking-wider uppercase"
-                  >
-                    Zomato vs Swiggy
-                  </button>
-                </div>
-                <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-widest">50,000 Verified Customer Records</span>
-              </div>
-            </div>
-          ) : (
+          {mode === 'custom' ? (
             <div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                 <div className="p-5 rounded-xl bg-[#0A0A0A] border border-neutral-850 hover:border-[#D4AF37]/40 transition-all">
@@ -259,6 +245,62 @@ const Home = ({ onAnalyze }) => {
                 <span className="text-[#D4AF37]">Max 15 MB per file</span>
               </div>
             </div>
+          ) : (
+            <div>
+              <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-center justify-between w-full">
+                <div className="w-full relative group">
+                  <label className="block text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF37]/80 mb-2.5">
+                    {mode === 'kaggle' ? 'Kaggle Competitor A' : 'Target Competitor A'}
+                  </label>
+                  <div className="bg-[#0A0A0A] border border-neutral-800 rounded-xl px-5 py-4 focus-within:border-[#D4AF37] focus-within:shadow-[0_0_15px_rgba(212,175,55,0.15)] transition-all duration-200">
+                    <input
+                      type="text"
+                      placeholder={mode === 'kaggle' ? 'uber' : 'zomato'}
+                      value={companyA}
+                      onChange={(e) => setCompanyA(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeClick()}
+                      className="w-full font-['Cinzel'] text-2xl md:text-3xl font-bold text-white placeholder-neutral-700 bg-transparent outline-none tracking-wider uppercase"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-center shrink-0 my-[-6px] md:my-0 md:mt-6">
+                  <div className="w-11 h-11 rounded-full bg-black border border-[#D4AF37]/40 text-[#D4AF37] font-['Cinzel'] font-bold text-xs flex items-center justify-center shadow-[0_0_15px_rgba(212,175,55,0.12)]">
+                    VS
+                  </div>
+                </div>
+
+                <div className="w-full relative group">
+                  <label className="block text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF37]/80 mb-2.5">
+                    {mode === 'kaggle' ? 'Kaggle Competitor B' : 'Target Competitor B'}
+                  </label>
+                  <div className="bg-[#0A0A0A] border border-neutral-800 rounded-xl px-5 py-4 focus-within:border-[#D4AF37] focus-within:shadow-[0_0_15px_rgba(212,175,55,0.15)] transition-all duration-200">
+                    <input
+                      type="text"
+                      placeholder={mode === 'kaggle' ? 'lyft' : 'swiggy'}
+                      value={companyB}
+                      onChange={(e) => setCompanyB(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleAnalyzeClick()}
+                      className="w-full font-['Cinzel'] text-2xl md:text-3xl font-bold text-white placeholder-neutral-700 bg-transparent outline-none tracking-wider uppercase"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-neutral-900">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-neutral-400">
+                  <span className="text-neutral-500 uppercase tracking-wider text-[11px]">Benchmark:</span>
+                  {mode === 'kaggle' ? (
+                    <span className="text-[#D4AF37] text-[11px]">Live Kaggle API (Downloads Real Datasets directly from kaggle.com)</span>
+                  ) : (
+                    <button type="button" onClick={() => handleQuickSelect('zomato', 'swiggy', 'preset')} className="px-3 py-1 rounded bg-[#0D0D0D] hover:bg-neutral-900 text-neutral-300 hover:text-[#D4AF37] border border-neutral-800 uppercase text-[11px] cursor-pointer">Zomato vs Swiggy</button>
+                  )}
+                </div>
+                <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-widest">
+                  {mode === 'kaggle' ? 'Live Kaggle REST API v1' : '50,000 Verified Local Records'}
+                </span>
+              </div>
+            </div>
           )}
 
           <div className="flex justify-center mt-10">
@@ -267,7 +309,7 @@ const Home = ({ onAnalyze }) => {
               disabled={loading}
               className={`w-full md:w-auto min-w-[320px] bg-gradient-to-r from-[#E2C78A] via-[#D4AF37] to-[#A37B24] hover:from-[#F0DCA6] hover:to-[#B68B2E] text-black font-['Cinzel'] font-bold text-sm tracking-[0.2em] uppercase py-4 px-10 rounded-xl shadow-[0_0_25px_rgba(212,175,55,0.2)] hover:shadow-[0_0_35px_rgba(212,175,55,0.35)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer flex items-center justify-center gap-3 ${loading ? 'opacity-70 cursor-not-allowed' : ''}`}
             >
-              <span>{loading ? 'Running Compound Pipeline...' : 'Generate Executive Brief'}</span>
+              <span>{loading ? 'Executing ML Pipeline...' : 'Generate Executive Brief'}</span>
               <span className="text-xs font-mono opacity-70">↵</span>
             </button>
           </div>
