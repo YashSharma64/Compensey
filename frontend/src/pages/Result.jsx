@@ -45,7 +45,7 @@ const Result = ({ data, onBack, onReplayIntro }) => {
   const compPct_b = (compScore_b * 100).toFixed(1);
 
   return (
-    <div className="min-h-screen w-full bg-black text-[#F8FAFC] font-['Plus_Jakarta_Sans'] selection:bg-[#D4AF37] selection:text-black flex flex-col overflow-y-auto">
+    <div className="min-h-screen w-full bg-black text-[#F8FAFC] font-['Plus_Jakarta_Sans'] selection:bg-[#D4AF37] selection:text-black flex flex-col relative">
       <Navbar onReplayIntro={onReplayIntro} />
 
       <main className="flex-grow flex flex-col items-center px-4 md:px-8 w-full max-w-6xl mx-auto pb-20 pt-10">

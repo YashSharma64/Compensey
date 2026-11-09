@@ -1,19 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import LoadingOverlay from '../components/LoadingOverlay';
+import CustomUploadRoom from '../components/CustomUploadRoom';
+import FeaturePillars from '../components/FeaturePillars';
 import { compareCompanies, compareCustomFiles, compareKaggleDatasets, warmupBackend } from '../api/compare';
-
-const LOADING_STAGES = [
-  "Connecting to Kaggle & review data stores...",
-  "Agentic Schema Normalizer mapping columns...",
-  "Running TF-IDF vectorization across reviews...",
-  "Calculating review velocity & growth momentum...",
-  "Detecting anomaly patterns via Isolation Forest...",
-  "Extracting SHAP feature attributions...",
-  "Synthesizing McKinsey-grade strategic brief..."
-];
-
-const VALID_PRESETS = ["zomato", "swiggy"];
+import { LOADING_STAGES, VALID_PRESETS } from '../constants/stages';
 
 const Home = ({ onAnalyze, onReplayIntro }) => {
   const [mode, setMode] = useState('preset'); // 'preset' | 'kaggle' | 'custom'
@@ -133,7 +124,7 @@ const Home = ({ onAnalyze, onReplayIntro }) => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-black text-[#F8FAFC] font-['Plus_Jakarta_Sans'] selection:bg-[#D4AF37] selection:text-black flex flex-col relative overflow-x-hidden">
+    <div className="min-h-screen w-full bg-black text-[#F8FAFC] font-['Plus_Jakarta_Sans'] selection:bg-[#D4AF37] selection:text-black flex flex-col relative overflow-x-clip">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[500px] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#D4AF37]/15 via-black/80 to-transparent blur-3xl pointer-events-none -z-10" />
 
       <Navbar onReplayIntro={onReplayIntro} />
@@ -211,50 +202,17 @@ const Home = ({ onAnalyze, onReplayIntro }) => {
           )}
 
           {mode === 'custom' ? (
-            <div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                <div className="p-5 rounded-xl bg-[#0A0A0A] border border-neutral-850 hover:border-[#D4AF37]/40 transition-all">
-                  <span className="block text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF37] mb-3">Company A Reviews (CSV)</span>
-                  <input
-                    type="text"
-                    placeholder="Company Name (e.g. Nike)"
-                    value={customNameA}
-                    onChange={(e) => setCustomNameA(e.target.value)}
-                    className="w-full mb-3 px-3 py-2 bg-black border border-neutral-800 rounded-lg text-sm text-white focus:outline-none focus:border-[#D4AF37]"
-                  />
-                  <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-neutral-800 hover:border-[#D4AF37]/60 rounded-xl cursor-pointer bg-black/40 transition-colors">
-                    <span className="text-xs font-mono text-neutral-400 text-center">
-                      {fileA ? <span className="text-[#D4AF37] font-bold block">{fileA.name} ({(fileA.size / 1024 / 1024).toFixed(2)} MB)</span> : "Drop Company A CSV file here or click to browse"}
-                    </span>
-                    <input type="file" accept=".csv" onChange={(e) => handleFileSelect(e.target.files[0], 'A')} className="hidden" />
-                  </label>
-                  {fileA && <button type="button" onClick={() => setFileA(null)} className="mt-2 text-[10px] text-red-400 hover:underline">Remove file</button>}
-                </div>
-
-                <div className="p-5 rounded-xl bg-[#0A0A0A] border border-neutral-850 hover:border-[#D4AF37]/40 transition-all">
-                  <span className="block text-[10px] font-mono uppercase tracking-[0.2em] text-[#D4AF37] mb-3">Company B Reviews (CSV)</span>
-                  <input
-                    type="text"
-                    placeholder="Company Name (e.g. Adidas)"
-                    value={customNameB}
-                    onChange={(e) => setCustomNameB(e.target.value)}
-                    className="w-full mb-3 px-3 py-2 bg-black border border-neutral-800 rounded-lg text-sm text-white focus:outline-none focus:border-[#D4AF37]"
-                  />
-                  <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-neutral-800 hover:border-[#D4AF37]/60 rounded-xl cursor-pointer bg-black/40 transition-colors">
-                    <span className="text-xs font-mono text-neutral-400 text-center">
-                      {fileB ? <span className="text-[#D4AF37] font-bold block">{fileB.name} ({(fileB.size / 1024 / 1024).toFixed(2)} MB)</span> : "Drop Company B CSV file here or click to browse"}
-                    </span>
-                    <input type="file" accept=".csv" onChange={(e) => handleFileSelect(e.target.files[0], 'B')} className="hidden" />
-                  </label>
-                  {fileB && <button type="button" onClick={() => setFileB(null)} className="mt-2 text-[10px] text-red-400 hover:underline">Remove file</button>}
-                </div>
-              </div>
-
-              <div className="mt-6 p-3 rounded-lg bg-black border border-neutral-900 text-[11px] font-mono text-neutral-400 flex items-center justify-between">
-                <span>Agentic Normalizer auto-maps: Text, Ratings & Dates</span>
-                <span className="text-[#D4AF37]">Max 15 MB per file</span>
-              </div>
-            </div>
+            <CustomUploadRoom
+              customNameA={customNameA}
+              setCustomNameA={setCustomNameA}
+              customNameB={customNameB}
+              setCustomNameB={setCustomNameB}
+              fileA={fileA}
+              setFileA={setFileA}
+              fileB={fileB}
+              setFileB={setFileB}
+              onFileSelect={handleFileSelect}
+            />
           ) : (
             <div>
               <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-center justify-between w-full">
@@ -325,20 +283,7 @@ const Home = ({ onAnalyze, onReplayIntro }) => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-4xl text-left">
-          <div className="p-5 rounded-xl bg-[#050505] border border-white/[0.06] hover:border-[#D4AF37]/30 transition-colors">
-            <div className="font-['Cinzel'] text-[#D4AF37] text-xs font-bold uppercase tracking-[0.2em] mb-2">I • Deterministic ML</div>
-            <p className="text-xs text-neutral-400 leading-relaxed font-light">Scikit-Learn models compute hard numeric signals for sentiment, growth velocity, and anomaly frequency.</p>
-          </div>
-          <div className="p-5 rounded-xl bg-[#050505] border border-white/[0.06] hover:border-[#D4AF37]/30 transition-colors">
-            <div className="font-['Cinzel'] text-[#D4AF37] text-xs font-bold uppercase tracking-[0.2em] mb-2">II • Explainable AI</div>
-            <p className="text-xs text-neutral-400 leading-relaxed font-light">SHAP TreeExplainer calculates mathematical feature attributions to eliminate black-box guesswork.</p>
-          </div>
-          <div className="p-5 rounded-xl bg-[#050505] border border-white/[0.06] hover:border-[#D4AF37]/30 transition-colors">
-            <div className="font-['Cinzel'] text-[#D4AF37] text-xs font-bold uppercase tracking-[0.2em] mb-2">III • Executive Memo</div>
-            <p className="text-xs text-neutral-400 leading-relaxed font-light">Gemini translates computed signals into McKinsey/Bain strategic briefs with zero hallucinated figures.</p>
-          </div>
-        </div>
+        <FeaturePillars />
       </main>
 
       <footer className="w-full text-center py-6 border-t border-white/[0.05] text-[11px] font-mono text-neutral-600 tracking-wider uppercase">

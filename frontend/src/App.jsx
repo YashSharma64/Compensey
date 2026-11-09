@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import Home from './pages/Home';
 import Result from './pages/Result';
 import SplashIntro from './components/SplashIntro';
+import { useSmoothScroll } from './hooks/useSmoothScroll';
 
 const INTRO_SEEN_KEY = 'compensey_splash_seen';
 
 function App() {
+  useSmoothScroll();
+
   const [showSplash, setShowSplash] = useState(() => {
     try {
       const urlParams = new URLSearchParams(window.location.search);
