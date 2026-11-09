@@ -78,12 +78,9 @@ def _compute_metrics_and_scores(
 
 
 async def _execute_scoring_pipeline(
-    df_a: pd.DataFrame,
-    df_b: pd.DataFrame,
-    company_a: str,
-    company_b: str,
-    start_time: float,
-    audit_metadata: Optional[Dict[str, Any]] = None,
+    df_a: pd.DataFrame, df_b: pd.DataFrame, company_a: str, company_b: str,
+    start_time: float, audit_metadata: Optional[Dict[str, Any]] = None,
+    user_id: Optional[str] = None,
 ) -> AsyncGenerator[str, None]:
     t_ingest = {"rows_a": len(df_a), "rows_b": len(df_b), "audit": audit_metadata}
     yield _make_event("features", 35, "Preparing feature matrices and dates...", 1, start_time, t_ingest)
@@ -138,6 +135,8 @@ async def _execute_scoring_pipeline(
         "raw_drivers": shap_drivers if isinstance(shap_drivers, list) else [],
         "audit": audit_metadata,
     }
+    if user_id:
+        final_result["user_id"] = user_id
     try:
         await save_dossier(final_result)
     except Exception as exc:
@@ -183,7 +182,9 @@ async def compare_companies(request: CompareRequest):
                 "company_b": _format_audit_meta(request.company_b, "Curated Benchmark", z_url if "swiggy" in request.company_b.lower() else None, df_b),
             }
 
-            async for chunk in _execute_scoring_pipeline(df_a, df_b, request.company_a, request.company_b, start_time, audit_info):
+            async for chunk in _execute_scoring_pipeline(
+                df_a, df_b, request.company_a, request.company_b, start_time, audit_info, request.user_id
+            ):
                 yield chunk
         except FileNotFoundError as e:
             yield f"data: {json.dumps({'error': str(e), 'status_code': 404})}\n\n"
@@ -200,6 +201,7 @@ async def compare_custom_files(
     file_b: UploadFile = File(...),
     company_a: str = Form(...),
     company_b: str = Form(...),
+    user_id: Optional[str] = Form(None),
 ):
     async def event_generator():
         start_time = time.time()
@@ -230,7 +232,7 @@ async def compare_custom_files(
                 "company_a": _format_audit_meta(company_a, file_a.filename, None, df_a, audit_a),
                 "company_b": _format_audit_meta(company_b, file_b.filename, None, df_b, audit_b),
             }
-            async for chunk in _execute_scoring_pipeline(df_a, df_b, company_a, company_b, start_time, audit_info):
+            async for chunk in _execute_scoring_pipeline(df_a, df_b, company_a, company_b, start_time, audit_info, user_id):
                 yield chunk
         except Exception as e:
             logger.error(f"[compare:custom] Error: {e}", exc_info=True)
@@ -283,7 +285,9 @@ async def compare_kaggle(request: KaggleCompareRequest):
                 "company_a": _format_audit_meta(request.company_a, ref_a, url_a, df_a, audit_a),
                 "company_b": _format_audit_meta(request.company_b, ref_b, url_b, df_b, audit_b),
             }
-            async for chunk in _execute_scoring_pipeline(df_a, df_b, request.company_a, request.company_b, start_time, audit_info):
+            async for chunk in _execute_scoring_pipeline(
+                df_a, df_b, request.company_a, request.company_b, start_time, audit_info, request.user_id
+            ):
                 yield chunk
         except Exception as e:
             logger.error(f"[compare:kaggle] Error: {e}", exc_info=True)
