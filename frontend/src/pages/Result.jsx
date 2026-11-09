@@ -3,7 +3,7 @@ import Navbar from '../components/Navbar';
 import ScenarioEngine from '../components/ScenarioEngine';
 import DataProvenanceCard from '../components/DataProvenanceCard';
 
-const Result = ({ data, onBack, onReplayIntro, onOpenDossiers }) => {
+const Result = ({ data, onBack, onReplayIntro, onOpenDossiers, currentUser, onOpenAuth, onSignOut }) => {
   const strategyRef = useRef(null);
 
   const scrollToStrategy = () => {
@@ -46,7 +46,13 @@ const Result = ({ data, onBack, onReplayIntro, onOpenDossiers }) => {
 
   return (
     <div className="min-h-screen w-full bg-black text-[#F8FAFC] font-['Plus_Jakarta_Sans'] selection:bg-[#D4AF37] selection:text-black flex flex-col relative">
-      <Navbar onReplayIntro={onReplayIntro} onOpenDossiers={onOpenDossiers} />
+      <Navbar
+        onReplayIntro={onReplayIntro}
+        onOpenDossiers={onOpenDossiers}
+        currentUser={currentUser}
+        onOpenAuth={onOpenAuth}
+        onSignOut={onSignOut}
+      />
 
       <main className="flex-grow flex flex-col items-center px-4 md:px-8 w-full max-w-6xl mx-auto pb-20 pt-10">
         {/* Header Decided Section */}
