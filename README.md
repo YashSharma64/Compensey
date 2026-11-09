@@ -52,44 +52,44 @@ Compensey implements a **Compound AI Architecture**:
 
 ```mermaid
 flowchart TD
-    subgraph INGESTION["1. Ingestion and Schema Normalization"]
-        A["Preset Benchmarks: Zomato vs Swiggy"] --> D["Agentic Schema Normalizer"]
-        B["Live Kaggle REST API v1: Bearer KGAT Auth"] --> D
-        C["Custom Data Room: Client CSV Upload"] --> D
-        D --> E["Clean Review Tensors: Valid Text Verified"]
+    subgraph INGESTION["1. Ingestion and Normalization"]
+        A[" Preset Benchmarks <br/> (Zomato vs Swiggy) "] --> D[" Schema Normalizer <br/> (Auto-Mapping) "]
+        B[" Kaggle REST API <br/> (Live Discovery) "] --> D
+        C[" Custom Data Room <br/> (CSV Upload) "] --> D
+        D --> E[" Validated Reviews <br/> (Clean Tensors) "]
     end
 
-    subgraph TELEMETRY["2. Real-Time Streaming Telemetry"]
-        E --> F["FastAPI SSE Telemetry Stream: /compare/kaggle or /compare/custom"]
-        F --> G["Client Real-Time Progress Bar: 7 Monotonic Execution Stages"]
+    subgraph TELEMETRY["2. Streaming Telemetry"]
+        E --> F[" FastAPI SSE Stream <br/> (Live Pipeline) "]
+        F --> G[" Client Progress <br/> (7 Monotonic Stages) "]
     end
 
-    subgraph DETERMINISTIC_ML["3. Deterministic Scikit-Learn Pipelines"]
-        E --> H["Sentiment Engine: TF-IDF and Logistic Regression"]
-        E --> I["Growth Engine: Week-over-Week Volume Velocity"]
-        E --> J["Stability Engine: Isolation Forest Anomaly Detection"]
+    subgraph DETERMINISTIC_ML["3. Deterministic Scikit-Learn"]
+        E --> H[" Sentiment Engine <br/> (TF-IDF + LogReg) "]
+        E --> I[" Growth Engine <br/> (Volume Velocity) "]
+        E --> J[" Stability Engine <br/> (Isolation Forest) "]
         
-        H --> K["Sentiment Score: 40% Weight"]
-        I --> L["Growth Velocity: 40% Weight"]
-        J --> M["Stability Index: 20% Weight"]
+        H --> K[" Sentiment <br/> (40% Weight) "]
+        I --> L[" Growth <br/> (40% Weight) "]
+        J --> M[" Stability <br/> (20% Weight) "]
         
-        K --> N["Composite Scoring Engine: 40% Sentiment + 40% Growth + 20% Stability"]
+        K --> N[" Composite Score <br/> (40% + 40% + 20%) "]
         L --> N
         M --> N
-        N --> O["Deterministic Winner Declared"]
+        N --> O[" Commercial Verdict <br/> (Deterministic) "]
     end
 
-    subgraph EXPLAINABLE_AI["4. Explainability and Attribution"]
-        E --> P["SHAP TreeExplainer"]
-        P --> Q["Empirical Feature Drivers: Customer Rating vs Review Length"]
+    subgraph EXPLAINABLE_AI["4. Explainability & Attribution"]
+        E --> P[" SHAP Explainer <br/> (Game Theory) "]
+        P --> Q[" Feature Drivers <br/> (Attribution) "]
     end
 
-    subgraph PRESENTATION["5. Presentation and Strategic Synthesis"]
-        O --> R{"Gemini API Online?"}
+    subgraph PRESENTATION["5. Presentation & Synthesis"]
+        O --> R{" Gemini Online? "}
         Q --> R
-        R -->|Yes| S["Gemini 2.5 Flash: McKinsey Structured Memo"]
-        R -->|No or Timeout| T["Deterministic Fallback Engine: Template-Based Strategy Memo"]
-        S --> U["Executive Cockpit UI: 3-Pillar Dashboard and Scenario Engine"]
+        R -->|Yes| S[" Gemini 2.5 Flash <br/> (Pyramid Memo) "]
+        R -->|No or Timeout| T[" Fallback Engine <br/> (Strategy Script) "]
+        S --> U[" Executive Cockpit <br/> (Decision UI) "]
         T --> U
     end
 ```
