@@ -3,11 +3,13 @@ const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 /**
  * Fetches recent competitor intelligence dossiers.
  * @param {number} [limit=25]
+ * @param {string|null} [userId=null]
  * @returns {Promise<Array<object>>}
  */
-export async function fetchDossiers(limit = 25) {
+export async function fetchDossiers(limit = 25, userId = null) {
+  const userParam = userId ? `&user_id=${encodeURIComponent(userId)}` : '';
   try {
-    const res = await fetch(`${BASE_URL}/dossiers?limit=${limit}`);
+    const res = await fetch(`${BASE_URL}/dossiers?limit=${limit}${userParam}`);
     if (!res.ok) {
       throw new Error(`Failed to fetch dossiers: ${res.statusText}`);
     }
@@ -16,7 +18,7 @@ export async function fetchDossiers(limit = 25) {
   } catch (err) {
     console.warn('[dossiers] Primary endpoint error, trying /api/dossiers fallback:', err);
     try {
-      const fallbackRes = await fetch(`${BASE_URL}/api/dossiers?limit=${limit}`);
+      const fallbackRes = await fetch(`${BASE_URL}/api/dossiers?limit=${limit}${userParam}`);
       if (fallbackRes.ok) {
         const fbData = await fallbackRes.json();
         return fbData.dossiers || [];
