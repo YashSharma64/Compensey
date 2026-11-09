@@ -79,6 +79,46 @@ export async function signInWithOtp(email) {
   return true;
 }
 
+function _decodeJwt(token) {
+  try {
+    const parts = token.split('.');
+    if (parts.length < 2) return null;
+    const base64Url = parts[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload);
+  } catch {
+    return null;
+  }
+}
+
+function _setCookie(name, value, days = 30) {
+  try {
+    const expires = new Date(Date.now() + days * 864e5).toUTCString();
+    document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+  } catch {}
+}
+
+function _getCookie(name) {
+  try {
+    const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+    return match ? decodeURIComponent(match[2]) : null;
+  } catch {
+    return null;
+  }
+}
+
+function _removeCookie(name) {
+  try {
+    document.cookie = `${name}=; Max-Age=0; path=/`;
+  } catch {}
+}
+
 /**
  * Parses access tokens from URL hash after OAuth redirection.
  * @returns {Promise<object|null>}
@@ -94,26 +134,46 @@ export async function handleAuthCallback() {
     const accessToken = params.get('access_token');
     if (!accessToken) return null;
 
-    const config = await getAuthConfig();
-    if (!config?.supabase_url) return null;
-
-    const cleanUrl = config.supabase_url.replace(/\/+$/, '');
-    const userRes = await fetch(`${cleanUrl}/auth/v1/user`, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        apikey: config.supabase_key || '',
-      },
-    });
-
-    if (userRes.ok) {
-      const userData = await userRes.json();
+    // 1. Instantly decode user profile from JWT payload (synchronous & offline-safe)
+    const jwtPayload = _decodeJwt(accessToken);
+    let userData = null;
+    if (jwtPayload && jwtPayload.sub) {
+      userData = {
+        id: jwtPayload.sub,
+        email: jwtPayload.email || 'executive@firm.com',
+        user_metadata: jwtPayload.user_metadata || {},
+        app_metadata: jwtPayload.app_metadata || {},
+      };
       localStorage.setItem('compensey_auth_user', JSON.stringify(userData));
       localStorage.setItem('compensey_auth_token', accessToken);
-
-      // Clean hash from address bar
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      return userData;
+      _setCookie('compensey_auth_user', JSON.stringify(userData));
+      _setCookie('compensey_auth_token', accessToken);
     }
+
+    // Clean hash from address bar immediately
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+    // 2. In background, refresh metadata from Supabase if online
+    try {
+      const config = await getAuthConfig();
+      if (config?.supabase_url) {
+        const cleanUrl = config.supabase_url.replace(/\/+$/, '');
+        const userRes = await fetch(`${cleanUrl}/auth/v1/user`, {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            apikey: config.supabase_key || '',
+          },
+        });
+        if (userRes.ok) {
+          const freshUser = await userRes.json();
+          userData = freshUser;
+          localStorage.setItem('compensey_auth_user', JSON.stringify(freshUser));
+          _setCookie('compensey_auth_user', JSON.stringify(freshUser));
+        }
+      }
+    } catch {}
+
+    return userData;
   } catch (err) {
     console.error('[auth] Failed to parse auth callback:', err);
   }
@@ -127,7 +187,11 @@ export async function handleAuthCallback() {
  */
 export function getCurrentUser() {
   try {
-    const raw = localStorage.getItem('compensey_auth_user');
+    let raw = localStorage.getItem('compensey_auth_user');
+    if (!raw) {
+      raw = _getCookie('compensey_auth_user');
+      if (raw) localStorage.setItem('compensey_auth_user', raw);
+    }
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -140,5 +204,7 @@ export function getCurrentUser() {
 export function signOut() {
   localStorage.removeItem('compensey_auth_user');
   localStorage.removeItem('compensey_auth_token');
+  _removeCookie('compensey_auth_user');
+  _removeCookie('compensey_auth_token');
 }
 
