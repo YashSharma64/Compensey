@@ -6,7 +6,7 @@ import FeaturePillars from '../components/FeaturePillars';
 import { compareCompanies, compareCustomFiles, compareKaggleDatasets, warmupBackend } from '../api/compare';
 import { LOADING_STAGES, VALID_PRESETS } from '../constants/stages';
 
-const Home = ({ onAnalyze, onReplayIntro }) => {
+const Home = ({ onAnalyze, onReplayIntro, onOpenDossiers }) => {
   const [mode, setMode] = useState('preset'); // 'preset' | 'kaggle' | 'custom'
   const [companyA, setCompanyA] = useState('');
   const [companyB, setCompanyB] = useState('');
@@ -127,7 +127,7 @@ const Home = ({ onAnalyze, onReplayIntro }) => {
     <div className="min-h-screen w-full bg-black text-[#F8FAFC] font-['Plus_Jakarta_Sans'] selection:bg-[#D4AF37] selection:text-black flex flex-col relative overflow-x-clip">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1100px] h-[500px] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#D4AF37]/15 via-black/80 to-transparent blur-3xl pointer-events-none -z-10" />
 
-      <Navbar onReplayIntro={onReplayIntro} />
+      <Navbar onReplayIntro={onReplayIntro} onOpenDossiers={onOpenDossiers} />
 
       <main className="flex-grow flex flex-col items-center justify-center px-4 md:px-8 w-full max-w-6xl mx-auto py-12">
         <div className="text-center mb-10 max-w-3xl">
