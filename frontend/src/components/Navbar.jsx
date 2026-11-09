@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-const Navbar = ({ onReplayIntro, onOpenDossiers }) => {
+const Navbar = ({ onReplayIntro, onOpenDossiers, currentUser, onOpenAuth, onSignOut }) => {
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
@@ -43,7 +43,7 @@ const Navbar = ({ onReplayIntro, onOpenDossiers }) => {
         </div>
       </div>
 
-      <div className="flex items-center gap-4 md:gap-6">
+      <div className="flex items-center gap-3 md:gap-5">
         {onOpenDossiers && (
           <button
             onClick={onOpenDossiers}
@@ -56,12 +56,38 @@ const Navbar = ({ onReplayIntro, onOpenDossiers }) => {
             <span>Dossiers</span>
           </button>
         )}
-        <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-neutral-950 border border-neutral-800 text-[10px] font-mono tracking-widest text-neutral-300">
+
+        {currentUser ? (
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-neutral-900/80 border border-[#D4AF37]/40 text-[11px] font-mono text-neutral-200">
+              <span className="w-4 h-4 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37] text-[#D4AF37] flex items-center justify-center text-[9px] font-bold">
+                {(currentUser.email || 'U')[0].toUpperCase()}
+              </span>
+              <span className="max-w-[110px] truncate">{currentUser.email?.split('@')[0]}</span>
+            </div>
+            <button
+              onClick={onSignOut}
+              className="text-[10px] font-mono text-neutral-400 hover:text-red-400 transition-colors cursor-pointer px-1 py-0.5"
+              title="Sign out of workspace"
+            >
+              Exit
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={onOpenAuth}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-800 hover:border-[#D4AF37]/50 bg-neutral-900/60 hover:bg-[#D4AF37]/10 text-neutral-300 hover:text-white transition-all text-[11px] font-mono tracking-wider cursor-pointer"
+          >
+            <svg className="w-3.5 h-3.5 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+            <span>Sign In</span>
+          </button>
+        )}
+
+        <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-full bg-neutral-950 border border-neutral-800 text-[10px] font-mono tracking-widest text-neutral-300">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
           <span className="text-neutral-400 uppercase">Deterministic ML Suite</span>
-        </div>
-        <div className="text-[11px] font-mono uppercase tracking-widest text-[#D4AF37]/80 border-b border-[#D4AF37]/30 pb-0.5">
-          Executive Tier
         </div>
       </div>
     </nav>
