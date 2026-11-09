@@ -58,3 +58,4 @@ Previously, the backend used an outdated `python:3.9-slim` Dockerfile without da
 - **Frontend Production Build**: `npm --prefix frontend run build` completed in 702ms with zero errors.
 - **Repository Standards**: All files remain under 300 lines. All functions remain under 60 lines.
 - **Principle Check**: No ML scoring logic or deterministic formula modified.
+
