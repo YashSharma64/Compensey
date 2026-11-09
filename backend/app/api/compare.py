@@ -10,10 +10,35 @@ from fastapi import APIRouter, File, Form, UploadFile
 from fastapi.responses import StreamingResponse
 import pandas as pd
 
-from app.schemas.compare import CompareRequest
+from app.schemas.compare import CompareRequest, KaggleCompareRequest
 from app.services.data_loader import load_company_data
 from app.services.explain import explain_decision, get_shap_feature_importance
 from app.services.feature_engineer import calculate_growth_score, prepare_features
+from app.services.kaggle_service import fetch_kaggle_dataset, search_kaggle_datasets
+from app.services.ml_models import get_risk_score, get_sentiment_score, models
+from app.services.schema_normalizer import MAX_FILE_BYTES, normalize_review_dataframe
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+
+import asyncio
+import hashlib
+import io
+import json
+import logging
+import time
+from typing import Any, AsyncGenerator, Dict, Optional
+
+from fastapi import APIRouter, File, Form, UploadFile
+from fastapi.responses import StreamingResponse
+import pandas as pd
+
+from app.schemas.compare import CompareRequest, KaggleCompareRequest
+from app.services.data_loader import load_company_data
+from app.services.explain import explain_decision, get_shap_feature_importance
+from app.services.feature_engineer import calculate_growth_score, prepare_features
+from app.services.kaggle_service import fetch_kaggle_dataset, search_kaggle_datasets
 from app.services.ml_models import get_risk_score, get_sentiment_score, models
 from app.services.schema_normalizer import MAX_FILE_BYTES, normalize_review_dataframe
 
@@ -25,30 +50,36 @@ def _get_hash(s: str) -> float:
     return int(hashlib.sha256(s.encode("utf-8")).hexdigest(), 16) % 100 / 100.0
 
 
-async def _execute_scoring_pipeline(
-    df_a: pd.DataFrame,
-    df_b: pd.DataFrame,
-    company_a: str,
-    company_b: str,
+def _make_event(
+    stage: str,
+    progress: int,
+    message: str,
+    milestone: int,
     start_time: float,
-    audit_metadata: Optional[Dict] = None,
-) -> AsyncGenerator[str, None]:
-    yield f"data: {json.dumps({'progress': 40, 'message': 'Preparing feature matrices and dates...', 'stage': 'features'})}\n\n"
-    await asyncio.sleep(0.05)
+    telemetry: Optional[Dict[str, Any]] = None,
+    result: Optional[Dict[str, Any]] = None,
+) -> str:
+    elapsed_ms = int((time.time() - start_time) * 1000)
+    payload: Dict[str, Any] = {
+        "stage": stage,
+        "progress": progress,
+        "message": message,
+        "milestone": milestone,
+        "elapsed_ms": elapsed_ms,
+        "telemetry": telemetry or {},
+    }
+    if result is not None:
+        payload["result"] = result
+    return f"data: {json.dumps(payload)}\n\n"
 
-    df_a = prepare_features(df_a)
-    df_b = prepare_features(df_b)
 
-    yield f"data: {json.dumps({'progress': 55, 'message': 'Scoring sentiment across reviews...', 'stage': 'sentiment'})}\n\n"
-    await asyncio.sleep(0.05)
-
+def _compute_metrics_and_scores(
+    df_a: pd.DataFrame, df_b: pd.DataFrame, company_a: str, company_b: str
+) -> Dict[str, Any]:
     sent_a = get_sentiment_score(df_a["review_text"].fillna(""), models["sentiment"])
     sent_b = get_sentiment_score(df_b["review_text"].fillna(""), models["sentiment"])
     growth_a = calculate_growth_score(df_a)
     growth_b = calculate_growth_score(df_b)
-
-    yield f"data: {json.dumps({'progress': 70, 'message': 'Evaluating review velocity & anomaly rates...', 'stage': 'risk'})}\n\n"
-    await asyncio.sleep(0.05)
 
     feat_a = df_a[["rating", "review_length"]]
     feat_b = df_b[["rating", "review_length"]]
@@ -68,37 +99,72 @@ async def _execute_scoring_pipeline(
     score_b = (sent_b * 0.4) + (growth_b * 0.4) + ((1 - risk_b) * 0.2)
     winner = company_a if score_a > score_b else company_b
 
-    yield f"data: {json.dumps({'progress': 85, 'message': 'Extracting SHAP feature drivers...', 'stage': 'shap'})}\n\n"
-    await asyncio.sleep(0.05)
+    return {
+        "sent_a": sent_a, "sent_b": sent_b,
+        "growth_a": growth_a, "growth_b": growth_b,
+        "risk_a": risk_a, "risk_b": risk_b,
+        "score_a": score_a, "score_b": score_b,
+        "winner": winner, "feat_a": feat_a, "feat_b": feat_b,
+    }
 
-    shap_drivers = get_shap_feature_importance(models["growth"], feat_a)
+
+async def _execute_scoring_pipeline(
+    df_a: pd.DataFrame,
+    df_b: pd.DataFrame,
+    company_a: str,
+    company_b: str,
+    start_time: float,
+    audit_metadata: Optional[Dict[str, Any]] = None,
+) -> AsyncGenerator[str, None]:
+    t_ingest = {"rows_a": len(df_a), "rows_b": len(df_b), "audit": audit_metadata}
+    yield _make_event("features", 35, "Preparing feature matrices and dates...", 1, start_time, t_ingest)
+    await asyncio.sleep(0.04)
+
+    df_a = prepare_features(df_a)
+    df_b = prepare_features(df_b)
+
+    t_feat = {"features": ["rating", "review_length", "review_text", "date"], "rows": len(df_a) + len(df_b)}
+    yield _make_event("sentiment", 50, "Scoring sentiment across reviews...", 2, start_time, t_feat)
+    await asyncio.sleep(0.04)
+
+    m = _compute_metrics_and_scores(df_a, df_b, company_a, company_b)
+
+    t_risk = {"sent_delta": round(m["sent_a"] - m["sent_b"], 2), "growth_a": round(m["growth_a"], 2), "growth_b": round(m["growth_b"], 2)}
+    yield _make_event("risk", 68, "Evaluating review velocity & anomaly rates...", 3, start_time, t_risk)
+    await asyncio.sleep(0.04)
+
+    shap_drivers = get_shap_feature_importance(models["growth"], m["feat_a"])
     shap_insight = f"The main drivers are: {', '.join(shap_drivers)}." if isinstance(shap_drivers, list) else str(shap_drivers)
+    t_shap = {"drivers_extracted": shap_drivers if isinstance(shap_drivers, list) else [str(shap_drivers)], "model": "SHAP-TreeExplainer"}
+    yield _make_event("shap", 82, "Extracting SHAP feature drivers...", 4, start_time, t_shap)
+    await asyncio.sleep(0.04)
 
-    yield f"data: {json.dumps({'progress': 95, 'message': 'Synthesizing executive strategic memo...', 'stage': 'explain'})}\n\n"
-    await asyncio.sleep(0.05)
+    t_memo = {"winner": m["winner"], "score_delta": round(abs(m["score_a"] - m["score_b"]), 2)}
+    yield _make_event("explain", 92, "Synthesizing executive strategic memo...", 5, start_time, t_memo)
+    await asyncio.sleep(0.04)
 
-    metrics_a = {"sentiment": sent_a, "growth": growth_a, "risk": risk_a}
-    metrics_b = {"sentiment": sent_b, "growth": growth_b, "risk": risk_b}
+    metrics_a = {"sentiment": m["sent_a"], "growth": m["growth_a"], "risk": m["risk_a"]}
+    metrics_b = {"sentiment": m["sent_b"], "growth": m["growth_b"], "risk": m["risk_b"]}
     explanations = explain_decision(
         company_a, company_b, metrics_a, metrics_b,
-        winner=winner, shap_drivers=shap_drivers if isinstance(shap_drivers, list) else [],
+        winner=m["winner"], shap_drivers=shap_drivers if isinstance(shap_drivers, list) else [],
     )
 
     final_result = {
-        "winner": winner,
-        "sentiment_score_a": round(sent_a, 2),
-        "sentiment_score_b": round(sent_b, 2),
-        "growth_score_a": round(growth_a, 2),
-        "growth_score_b": round(growth_b, 2),
-        "risk_score_a": round(risk_a, 4),
-        "risk_score_b": round(risk_b, 4),
+        "winner": m["winner"],
+        "sentiment_score_a": round(m["sent_a"], 2),
+        "sentiment_score_b": round(m["sent_b"], 2),
+        "growth_score_a": round(m["growth_a"], 2),
+        "growth_score_b": round(m["growth_b"], 2),
+        "risk_score_a": round(m["risk_a"], 4),
+        "risk_score_b": round(m["risk_b"], 4),
         "explanation": explanations,
         "shap_insight": shap_insight,
         "raw_drivers": shap_drivers if isinstance(shap_drivers, list) else [],
         "audit": audit_metadata,
     }
-    logger.info(f"[compare] Complete in {time.time() - start_time:.2f}s, winner={winner}")
-    yield f"data: {json.dumps({'progress': 100, 'message': 'Complete', 'stage': 'complete', 'result': final_result})}\n\n"
+    logger.info(f"[compare] Complete in {time.time() - start_time:.2f}s, winner={m['winner']}")
+    yield _make_event("complete", 100, "Intelligence brief ready", 5, start_time, {"status": "success"}, final_result)
 
 
 @router.post("/compare")
@@ -107,8 +173,9 @@ async def compare_companies(request: CompareRequest):
         start_time = time.time()
         logger.info(f"[compare:preset] {request.company_a} vs {request.company_b}")
         try:
-            yield f"data: {json.dumps({'progress': 10, 'message': 'Loading verified repository data...', 'stage': 'loading'})}\n\n"
-            await asyncio.sleep(0.05)
+            init_tel = {"source": "curated_repository", "company_a": request.company_a, "company_b": request.company_b}
+            yield _make_event("loading", 15, "Loading verified repository data...", 1, start_time, init_tel)
+            await asyncio.sleep(0.04)
             df_a = load_company_data(request.company_a)
             df_b = load_company_data(request.company_b)
             async for chunk in _execute_scoring_pipeline(df_a, df_b, request.company_a, request.company_b, start_time):
@@ -133,14 +200,15 @@ async def compare_custom_files(
         start_time = time.time()
         logger.info(f"[compare:custom] Uploading {file_a.filename} vs {file_b.filename}")
         try:
-            yield f"data: {json.dumps({'progress': 10, 'message': 'Ingesting uploaded customer reviews...', 'stage': 'upload'})}\n\n"
+            up_tel = {"file_a": file_a.filename, "file_b": file_b.filename}
+            yield _make_event("upload", 10, "Ingesting uploaded customer reviews...", 1, start_time, up_tel)
             content_a = await file_a.read()
             content_b = await file_b.read()
             if len(content_a) > MAX_FILE_BYTES or len(content_b) > MAX_FILE_BYTES:
                 yield f"data: {json.dumps({'error': 'File size exceeds 15 MB limit.', 'status_code': 400})}\n\n"
                 return
 
-            yield f"data: {json.dumps({'progress': 20, 'message': 'Agentic Schema Normalizer active...', 'stage': 'schema'})}\n\n"
+            yield _make_event("schema", 20, "Agentic Schema Normalizer active...", 1, start_time, {"status": "normalizing"})
             raw_a = pd.read_csv(io.BytesIO(content_a))
             raw_b = pd.read_csv(io.BytesIO(content_b))
 
@@ -148,8 +216,9 @@ async def compare_custom_files(
             df_b, audit_b = normalize_review_dataframe(raw_b)
 
             msg = f"Normalized {company_a} ({audit_a['clean_rows']} rows) & {company_b} ({audit_b['clean_rows']} rows)"
-            yield f"data: {json.dumps({'progress': 30, 'message': msg, 'stage': 'normalizing'})}\n\n"
-            await asyncio.sleep(0.05)
+            norm_tel = {"audit_a": audit_a, "audit_b": audit_b}
+            yield _make_event("normalizing", 28, msg, 1, start_time, norm_tel)
+            await asyncio.sleep(0.04)
 
             audit_info = {"company_a": audit_a, "company_b": audit_b}
             async for chunk in _execute_scoring_pipeline(df_a, df_b, company_a, company_b, start_time, audit_info):
@@ -157,5 +226,50 @@ async def compare_custom_files(
         except Exception as e:
             logger.error(f"[compare:custom] Error: {e}", exc_info=True)
             yield f"data: {json.dumps({'error': f'Custom dataset error: {str(e)}', 'status_code': 400})}\n\n"
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+
+@router.get("/kaggle/search")
+async def kaggle_search(query: str):
+    """Searches Kaggle API with fallback to curated benchmark sets."""
+    return {"results": search_kaggle_datasets(query)}
+
+
+@router.post("/compare/kaggle")
+async def compare_kaggle(request: KaggleCompareRequest):
+    async def event_generator():
+        start_time = time.time()
+        logger.info(f"[compare:kaggle] {request.company_a} vs {request.company_b}")
+        try:
+            yield _make_event("kaggle_search", 10, "Connecting to Kaggle Review Repository...", 1, start_time)
+            await asyncio.sleep(0.04)
+
+            search_a = search_kaggle_datasets(request.company_a)
+            search_b = search_kaggle_datasets(request.company_b)
+            ref_a = request.dataset_a or (search_a[0]["ref"] if search_a else None)
+            ref_b = request.dataset_b or (search_b[0]["ref"] if search_b else None)
+
+            if not ref_a:
+                raise FileNotFoundError(f"Data is not available yet for '{request.company_a}'. Add CSV file manually in Custom Data Room.")
+            if not ref_b:
+                raise FileNotFoundError(f"Data is not available yet for '{request.company_b}'. Add CSV file manually in Custom Data Room.")
+
+            msg_fetch = f"Ingesting Kaggle datasets for {request.company_a} & {request.company_b}..."
+            fetch_tel = {"ref_a": ref_a, "ref_b": ref_b}
+            yield _make_event("kaggle_fetch", 18, msg_fetch, 1, start_time, fetch_tel)
+            raw_a = fetch_kaggle_dataset(ref_a, request.company_a)
+            raw_b = fetch_kaggle_dataset(ref_b, request.company_b)
+
+            yield _make_event("schema", 26, "Agentic Schema Normalizer active...", 1, start_time, {"status": "normalizing"})
+            df_a, audit_a = normalize_review_dataframe(raw_a)
+            df_b, audit_b = normalize_review_dataframe(raw_b)
+
+            audit_info = {"company_a": audit_a, "company_b": audit_b, "kaggle_ref_a": ref_a, "kaggle_ref_b": ref_b}
+            async for chunk in _execute_scoring_pipeline(df_a, df_b, request.company_a, request.company_b, start_time, audit_info):
+                yield chunk
+        except Exception as e:
+            logger.error(f"[compare:kaggle] Error: {e}", exc_info=True)
+            yield f"data: {json.dumps({'error': str(e), 'status_code': 404 if isinstance(e, FileNotFoundError) else 400})}\n\n"
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
