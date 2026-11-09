@@ -30,8 +30,9 @@ class CompareResponse(BaseModel):
     growth_score_b: float
     risk_score_a: float
     risk_score_b: float
+    composite_score_a: Optional[float] = None
+    composite_score_b: Optional[float] = None
     explanation: List[str]
     shap_insight: str
     raw_drivers: Optional[List[str]] = None
-
-
+    audit: Optional[Dict[str, Any]] = None
