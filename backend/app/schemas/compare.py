@@ -5,6 +5,7 @@ from pydantic import BaseModel
 class CompareRequest(BaseModel):
     company_a: str
     company_b: str
+    user_id: Optional[str] = None
 
 
 class KaggleCompareRequest(BaseModel):
@@ -12,6 +13,7 @@ class KaggleCompareRequest(BaseModel):
     company_b: str
     dataset_a: Optional[str] = None
     dataset_b: Optional[str] = None
+    user_id: Optional[str] = None
 
 
 class TelemetryPayload(BaseModel):
