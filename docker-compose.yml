@@ -1,0 +1,56 @@
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: compensey-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-compensey}
+      POSTGRES_USER: ${POSTGRES_USER:-compensey}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-compensey_secret_dev}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-compensey} -d ${POSTGRES_DB:-compensey}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: compensey-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-compensey}:${POSTGRES_PASSWORD:-compensey_secret_dev}@db:5432/${POSTGRES_DB:-compensey}
+      PORT: 8000
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      KAGGLE_USERNAME: ${KAGGLE_USERNAME:-}
+      KAGGLE_KEY: ${KAGGLE_KEY:-}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: compensey-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+
+volumes:
+  postgres_data:
+    driver: local

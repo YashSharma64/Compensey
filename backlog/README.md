@@ -19,6 +19,7 @@ This directory maintains the immutable chronological record of all architectural
 | [009](009-strict-review-validation.md) | 2026-11-09 | Strict Review Text Validation & Zero-False-Solution Gate | Full Stack | Complete & Verified |
 | [010](010-kaggle-dataset-provenance-ledger.md) | 2026-11-09 | Kaggle Dataset Provenance, Row Counts & Clickable Source Links | Full Stack | Complete & Verified |
 | [011](011-inertial-smooth-scrolling-sticky-transparent-navbar.md) | 2026-11-09 | Native Zero-Delay Scrolling & Transparent Sticky Frosted Navbar | Frontend | Complete & Verified |
+| [012](012-docker-containerization-postgres-compose.md) | 2026-11-09 | SaaS Docker Multi-Service Orchestration & PostgreSQL 16 | Full Stack | Complete & Verified |
 
 ---
 
