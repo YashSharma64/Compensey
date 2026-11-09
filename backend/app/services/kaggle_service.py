@@ -126,6 +126,13 @@ def fetch_kaggle_dataset(dataset_ref: str, company_name: str) -> pd.DataFrame:
             csv_names = [f for f in zf.namelist() if f.lower().endswith(".csv") and not f.startswith("__MACOSX")]
             if not csv_names:
                 raise FileNotFoundError(f"No CSV file found in Kaggle archive for '{clean_ref}'.")
+            
+            # Sort: prioritize filenames containing review/feedback/comment/rating
+            csv_names = sorted(
+                csv_names,
+                key=lambda f: any(k in f.lower() for k in ["review", "comment", "feedback", "rating"]),
+                reverse=True
+            )
             with zf.open(csv_names[0]) as csv_file:
                 df = pd.read_csv(csv_file)
                 logger.info(f"[kaggle] Successfully loaded {len(df)} real rows from '{csv_names[0]}'")
