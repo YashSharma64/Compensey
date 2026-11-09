@@ -5,7 +5,7 @@ import json
 import logging
 import os
 import re
-from typing import Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -170,7 +170,7 @@ def _normalize_ratings(series: pd.Series) -> pd.Series:
 
 def normalize_review_dataframe(
     df: pd.DataFrame, company_name: str = "this company"
-) -> Tuple[pd.DataFrame, Dict[str, str]]:
+) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     """Normalizes an arbitrary review DataFrame into standard schema. Fails loudly on non-review data."""
     original_rows = len(df)
     col_text, rejection_reason = _find_text_column(df)
