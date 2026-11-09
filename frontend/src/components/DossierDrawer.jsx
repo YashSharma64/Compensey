@@ -1,15 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { fetchDossiers } from '../api/dossiers';
 
-const DossierDrawer = ({ isOpen, onClose, onSelectDossier }) => {
+const DossierDrawer = ({ isOpen, onClose, onSelectDossier, currentUser }) => {
   const [dossiers, setDossiers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
+  const [filter, setFilter] = useState('all'); // 'all' | 'mine'
 
-  const loadItems = async () => {
+  const loadItems = async (activeFilter = filter) => {
     setLoading(true);
     try {
-      const items = await fetchDossiers(30);
+      const targetUserId = activeFilter === 'mine' && currentUser?.id ? currentUser.id : null;
+      const items = await fetchDossiers(30, targetUserId);
       setDossiers(items);
     } catch (err) {
       console.error('[dossiers] Failed to load drawer items:', err);
@@ -20,9 +22,9 @@ const DossierDrawer = ({ isOpen, onClose, onSelectDossier }) => {
 
   useEffect(() => {
     if (isOpen) {
-      loadItems();
+      loadItems(filter);
     }
-  }, [isOpen]);
+  }, [isOpen, filter]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -88,6 +90,31 @@ const DossierDrawer = ({ isOpen, onClose, onSelectDossier }) => {
           </div>
         </header>
 
+        {currentUser && (
+          <div className="px-5 py-2.5 border-b border-white/[0.05] flex gap-2 bg-black/40">
+            <button
+              onClick={() => setFilter('all')}
+              className={`px-3 py-1 rounded text-[11px] font-mono tracking-wider transition-all cursor-pointer ${
+                filter === 'all'
+                  ? 'bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/50 font-semibold shadow-[0_0_10px_rgba(212,175,55,0.15)]'
+                  : 'text-neutral-400 hover:text-neutral-200 border border-transparent'
+              }`}
+            >
+              All Analyses
+            </button>
+            <button
+              onClick={() => setFilter('mine')}
+              className={`px-3 py-1 rounded text-[11px] font-mono tracking-wider transition-all cursor-pointer ${
+                filter === 'mine'
+                  ? 'bg-[#D4AF37]/20 text-[#D4AF37] border border-[#D4AF37]/50 font-semibold shadow-[0_0_10px_rgba(212,175,55,0.15)]'
+                  : 'text-neutral-400 hover:text-neutral-200 border border-transparent'
+              }`}
+            >
+              My Workspace
+            </button>
+          </div>
+        )}
+
         {/* Content list */}
         <div className="flex-1 overflow-y-auto p-5 space-y-3.5 custom-scrollbar">
           {loading && dossiers.length === 0 ? (
@@ -120,9 +147,16 @@ const DossierDrawer = ({ isOpen, onClose, onSelectDossier }) => {
                     <span className="font-['Cinzel'] text-white font-bold text-sm tracking-wide group-hover:text-[#D4AF37] transition-colors">
                       {compA} vs {compB}
                     </span>
-                    <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 border border-neutral-700">
-                      {mode}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {item.user_id && item.user_id === currentUser?.id && (
+                        <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/40">
+                          Workspace
+                        </span>
+                      )}
+                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-neutral-800 text-neutral-300 border border-neutral-700">
+                        {mode}
+                      </span>
+                    </div>
                   </div>
 
                   <div className="flex items-center gap-3 text-xs font-mono text-neutral-300 mb-3">
