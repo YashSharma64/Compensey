@@ -111,7 +111,11 @@ const Home = ({ onAnalyze, onReplayIntro }) => {
         metrics: {
           sentiment: { a: data.sentiment_score_a, b: data.sentiment_score_b },
           growth: { a: data.growth_score_a, b: data.growth_score_b },
-          risk: { a: data.risk_score_a, b: data.risk_score_b }
+          risk: { a: data.risk_score_a, b: data.risk_score_b },
+          composite: {
+            a: data.composite_score_a ?? Number(((data.sentiment_score_a * 0.4) + (data.growth_score_a * 0.4) + ((1 - data.risk_score_a) * 0.2)).toFixed(3)),
+            b: data.composite_score_b ?? Number(((data.sentiment_score_b * 0.4) + (data.growth_score_b * 0.4) + ((1 - data.risk_score_b) * 0.2)).toFixed(3))
+          }
         },
         reasons: data.explanation,
         insight: data.shap_insight,
@@ -181,8 +185,14 @@ const Home = ({ onAnalyze, onReplayIntro }) => {
           <div className="absolute -inset-px rounded-2xl border border-[#D4AF37]/20 pointer-events-none" />
 
           {error && (
-            <div className="mb-6 p-4 rounded-xl bg-red-950/40 border border-red-800/60 text-red-300 text-xs font-mono animate-fade-in-up flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-              <span>{error}</span>
+            <div className="mb-6 p-4 rounded-xl bg-red-950/40 border border-red-800/60 text-red-200 text-xs font-mono animate-fade-in-up flex flex-col sm:flex-row items-center justify-between gap-4 text-left">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-red-400 font-bold uppercase tracking-wider text-[11px]">
+                  <span>⚠️</span>
+                  <span>Data Verification Notice</span>
+                </div>
+                <p className="text-neutral-300 text-xs leading-relaxed">{error}</p>
+              </div>
               {mode !== 'custom' && (
                 <button
                   type="button"
@@ -192,7 +202,7 @@ const Home = ({ onAnalyze, onReplayIntro }) => {
                     if (companyB && !customNameB) setCustomNameB(companyB);
                     setError(null);
                   }}
-                  className="shrink-0 px-3 py-1.5 rounded-lg bg-[#D4AF37] text-black font-mono font-bold text-[11px] uppercase tracking-wider hover:bg-[#F0DCA6] transition-all cursor-pointer"
+                  className="shrink-0 px-4 py-2 rounded-lg bg-[#D4AF37] text-black font-mono font-bold text-[11px] uppercase tracking-wider hover:bg-[#F0DCA6] transition-all cursor-pointer shadow-md"
                 >
                   Upload CSV Manually →
                 </button>
