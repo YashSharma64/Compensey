@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import Navbar from '../components/Navbar';
 import { getStrategy } from '../api/compare';
 
-const Result = ({ data, onBack }) => {
+const Result = ({ data, onBack, onReplayIntro }) => {
   const [question, setQuestion] = useState('');
   const [strategyResponse, setStrategyResponse] = useState(null);
   const [isAsking, setIsAsking] = useState(false);
@@ -50,7 +50,7 @@ const Result = ({ data, onBack }) => {
 
   return (
     <div className="min-h-screen w-full bg-black text-[#F8FAFC] font-['Plus_Jakarta_Sans'] selection:bg-[#D4AF37] selection:text-black flex flex-col overflow-y-auto">
-      <Navbar />
+      <Navbar onReplayIntro={onReplayIntro} />
 
       <main className="flex-grow flex flex-col items-center px-4 md:px-8 w-full max-w-6xl mx-auto pb-20 pt-10">
         <div className="text-center mb-12 w-full animate-fade-in-up">

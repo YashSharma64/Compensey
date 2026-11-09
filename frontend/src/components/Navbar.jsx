@@ -1,15 +1,28 @@
 import React from 'react';
 
-const Navbar = () => {
+const Navbar = ({ onReplayIntro }) => {
   return (
     <nav className="w-full flex justify-between items-center py-5 px-6 md:px-12 border-b border-white/[0.07] bg-black/90 backdrop-blur-2xl sticky top-0 z-40">
-      <div className="flex items-center gap-3.5">
+      <div
+        id="navbar-brand"
+        onClick={onReplayIntro}
+        className={`flex items-center gap-3.5 ${
+          onReplayIntro ? 'cursor-pointer hover:opacity-90 transition-opacity' : ''
+        }`}
+        title={onReplayIntro ? 'Replay Brand Intro' : undefined}
+      >
         <div className="w-8 h-8 rounded border border-[#D4AF37]/60 bg-gradient-to-br from-[#1C1810] via-black to-[#2A2312] flex items-center justify-center shadow-[0_0_15px_rgba(212,175,55,0.15)]">
-          <span className="font-['Cinzel'] text-[#D4AF37] font-bold text-sm tracking-wider">C</span>
+          <span className="font-['Cinzel'] text-[#D4AF37] font-bold text-sm tracking-wider">
+            C
+          </span>
         </div>
         <div className="flex items-baseline gap-2">
-          <span className="font-['Cinzel'] text-white text-lg font-bold tracking-[0.25em] uppercase">Compensey</span>
-          <span className="text-[#D4AF37] text-[10px] font-mono font-semibold tracking-widest uppercase">Intelligence</span>
+          <span className="font-['Cinzel'] text-white text-lg font-bold tracking-[0.25em] uppercase">
+            Compensey
+          </span>
+          <span className="text-[#D4AF37] text-[10px] font-mono font-semibold tracking-widest uppercase">
+            Intelligence
+          </span>
         </div>
       </div>
 
