@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import Navbar from '../components/Navbar';
 import ScenarioEngine from '../components/ScenarioEngine';
+import DataProvenanceCard from '../components/DataProvenanceCard';
 
 const Result = ({ data, onBack, onReplayIntro }) => {
   const strategyRef = useRef(null);
@@ -223,13 +224,12 @@ const Result = ({ data, onBack, onReplayIntro }) => {
                 </div>
               )}
 
-              {data.audit && (
-                <div className="p-3 rounded-xl bg-[#0A0A0A] border border-neutral-850 text-[10px] font-mono text-neutral-400 mb-5 space-y-1">
-                  <span className="text-[#D4AF37] block font-bold uppercase tracking-wider">Ingestion & Audit Trail</span>
-                  <div>{companyA}: mapped <span className="text-neutral-200 font-semibold">{data.audit.company_a.text_column}</span> ({data.audit.company_a.clean_rows} rows)</div>
-                  <div>{companyB}: mapped <span className="text-neutral-200 font-semibold">{data.audit.company_b.text_column}</span> ({data.audit.company_b.clean_rows} rows)</div>
-                </div>
-              )}
+              <DataProvenanceCard
+                audit={data.audit}
+                companyA={companyA}
+                companyB={companyB}
+                winner={winner}
+              />
             </div>
 
             <button

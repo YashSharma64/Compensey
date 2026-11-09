@@ -219,12 +219,25 @@ def normalize_review_dataframe(
     else:
         normalized = normalized.reset_index(drop=True)
 
+    date_start = None
+    date_end = None
+    if "date" in normalized.columns and not normalized["date"].empty:
+        try:
+            d_series = pd.to_datetime(normalized["date"], errors="coerce").dropna()
+            if not d_series.empty:
+                date_start = d_series.min().strftime("%Y-%m-%d")
+                date_end = d_series.max().strftime("%Y-%m-%d")
+        except Exception as e:
+            logger.warning(f"[normalizer] Date formatting error for {company_name}: {e}")
+
     audit = {
         "text_column": col_text or "unknown",
         "rating_column": col_rating or "synthesized",
         "date_column": col_date or "synthesized",
         "original_rows": str(original_rows),
         "clean_rows": str(len(normalized)),
+        "date_start": date_start,
+        "date_end": date_end,
     }
     logger.info(f"[normalizer] Audit for {company_name}: {audit}")
     return normalized, audit

@@ -4,30 +4,6 @@ import io
 import json
 import logging
 import time
-from typing import AsyncGenerator, Dict, Optional
-
-from fastapi import APIRouter, File, Form, UploadFile
-from fastapi.responses import StreamingResponse
-import pandas as pd
-
-from app.schemas.compare import CompareRequest, KaggleCompareRequest
-from app.services.data_loader import load_company_data
-from app.services.explain import explain_decision, get_shap_feature_importance
-from app.services.feature_engineer import calculate_growth_score, prepare_features
-from app.services.kaggle_service import fetch_kaggle_dataset, search_kaggle_datasets
-from app.services.ml_models import get_risk_score, get_sentiment_score, models
-from app.services.schema_normalizer import MAX_FILE_BYTES, normalize_review_dataframe
-
-logger = logging.getLogger(__name__)
-router = APIRouter()
-
-
-import asyncio
-import hashlib
-import io
-import json
-import logging
-import time
 from typing import Any, AsyncGenerator, Dict, Optional
 
 from fastapi import APIRouter, File, Form, UploadFile
@@ -169,6 +145,27 @@ async def _execute_scoring_pipeline(
     yield _make_event("complete", 100, "Intelligence brief ready", 5, start_time, {"status": "success"}, final_result)
 
 
+def _format_audit_meta(
+    comp_name: str,
+    ref: Optional[str],
+    url: Optional[str],
+    df: pd.DataFrame,
+    audit_base: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    base = audit_base or {}
+    d = pd.to_datetime(df["date"], errors="coerce").dropna() if "date" in df.columns else pd.Series([], dtype="datetime64[ns]")
+    return {
+        **base,
+        "company_name": comp_name,
+        "dataset_ref": ref or "Curated Benchmark Repository",
+        "dataset_url": url,
+        "clean_rows": str(len(df)),
+        "date_start": base.get("date_start") or (d.min().strftime("%Y-%m-%d") if not d.empty else None),
+        "date_end": base.get("date_end") or (d.max().strftime("%Y-%m-%d") if not d.empty else None),
+        "text_column": base.get("text_column", "review_text"),
+    }
+
+
 @router.post("/compare")
 async def compare_companies(request: CompareRequest):
     async def event_generator():
@@ -180,7 +177,15 @@ async def compare_companies(request: CompareRequest):
             await asyncio.sleep(0.04)
             df_a = load_company_data(request.company_a)
             df_b = load_company_data(request.company_b)
-            async for chunk in _execute_scoring_pipeline(df_a, df_b, request.company_a, request.company_b, start_time):
+
+            z_url = "https://www.kaggle.com/datasets/himanshupoddar/zomato-bangalore-restaurants"
+            audit_info = {
+                "source_type": "benchmark",
+                "company_a": _format_audit_meta(request.company_a, "Curated Benchmark", z_url if "zomato" in request.company_a.lower() else None, df_a),
+                "company_b": _format_audit_meta(request.company_b, "Curated Benchmark", z_url if "swiggy" in request.company_b.lower() else None, df_b),
+            }
+
+            async for chunk in _execute_scoring_pipeline(df_a, df_b, request.company_a, request.company_b, start_time, audit_info):
                 yield chunk
         except FileNotFoundError as e:
             yield f"data: {json.dumps({'error': str(e), 'status_code': 404})}\n\n"
@@ -222,7 +227,11 @@ async def compare_custom_files(
             yield _make_event("normalizing", 28, msg, 1, start_time, norm_tel)
             await asyncio.sleep(0.04)
 
-            audit_info = {"company_a": audit_a, "company_b": audit_b}
+            audit_info = {
+                "source_type": "custom_upload",
+                "company_a": _format_audit_meta(company_a, file_a.filename, None, df_a, audit_a),
+                "company_b": _format_audit_meta(company_b, file_b.filename, None, df_b, audit_b),
+            }
             async for chunk in _execute_scoring_pipeline(df_a, df_b, company_a, company_b, start_time, audit_info):
                 yield chunk
         except Exception as e:
@@ -267,7 +276,16 @@ async def compare_kaggle(request: KaggleCompareRequest):
             df_a, audit_a = normalize_review_dataframe(raw_a, company_name=request.company_a)
             df_b, audit_b = normalize_review_dataframe(raw_b, company_name=request.company_b)
 
-            audit_info = {"company_a": audit_a, "company_b": audit_b, "kaggle_ref_a": ref_a, "kaggle_ref_b": ref_b}
+            url_a = f"https://www.kaggle.com/datasets/{ref_a}" if ref_a and not ref_a.startswith("http") else ref_a
+            url_b = f"https://www.kaggle.com/datasets/{ref_b}" if ref_b and not ref_b.startswith("http") else ref_b
+
+            audit_info = {
+                "source_type": "kaggle",
+                "kaggle_ref_a": ref_a,
+                "kaggle_ref_b": ref_b,
+                "company_a": _format_audit_meta(request.company_a, ref_a, url_a, df_a, audit_a),
+                "company_b": _format_audit_meta(request.company_b, ref_b, url_b, df_b, audit_b),
+            }
             async for chunk in _execute_scoring_pipeline(df_a, df_b, request.company_a, request.company_b, start_time, audit_info):
                 yield chunk
         except Exception as e:
