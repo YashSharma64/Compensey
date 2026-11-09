@@ -1,8 +1,9 @@
-# ADR 010: Kaggle Dataset Provenance and Due Diligence Ledger
+# Backlog Record 010 — Kaggle Dataset Provenance and Due Diligence Ledger
 
 - **Date**: 2026-11-09
-- **Branch**: main
-- **Author**: Antigravity Pair Programming Agent
+- **Feature**: Kaggle Dataset Provenance, Row Counts, Date Horizons & Verified Source Links
+- **Scope**: Full Stack (`backend/app/services/schema_normalizer.py`, `backend/app/api/compare.py`, `frontend/src/components/DataProvenanceCard.jsx`, `frontend/src/pages/Result.jsx`)
+- **Status**: Complete & Verified
 
 ## Context & Problem
 

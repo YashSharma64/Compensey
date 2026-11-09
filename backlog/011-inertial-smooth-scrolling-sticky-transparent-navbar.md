@@ -1,8 +1,9 @@
-# ADR 011: Native Instant Scrolling and Transparent Sticky Navbar
+# Backlog Record 011 — Native Instant Scrolling and Transparent Sticky Navbar
 
 - **Date**: 2026-11-09
-- **Branch**: main
-- **Author**: Antigravity Pair Programming Agent
+- **Feature**: Transparent Sticky Frosted-Glass Navbar & Zero-Lag Viewport Scrolling
+- **Scope**: Frontend (`frontend/src/components/Navbar.jsx`, `frontend/src/components/CustomUploadRoom.jsx`, `frontend/src/components/FeaturePillars.jsx`, `frontend/src/pages/Home.jsx`, `frontend/src/pages/Result.jsx`, `frontend/src/App.jsx`, `frontend/src/index.css`)
+- **Status**: Complete & Verified
 
 ## Context & Problem
 
