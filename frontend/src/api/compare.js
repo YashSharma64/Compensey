@@ -57,7 +57,7 @@ async function _consumeSseStream(response, onProgress) {
     }
   }
 
-  if (!result) throw new Error('Stream finished without returning results.');
+  if (!result) throw new Error('Analysis connection interrupted. Please try again.');
   return result;
 }
 

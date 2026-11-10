@@ -2,7 +2,7 @@ import shap
 import numpy as np
 import os
 import logging
-from typing import List, Dict
+from typing import List, Dict, Optional
 from dotenv import load_dotenv
 
 from app.services.gemini_langchain import gemini_generate_text
@@ -40,7 +40,7 @@ def _template_explanation(company_a: str, company_b: str, a_metrics: Dict, b_met
     return explanations
 
 
-def explain_decision(company_a: str, company_b: str, a_metrics: Dict, b_metrics: Dict, winner: str, shap_drivers: List[str] = None) -> List[str]:
+def explain_decision(company_a: str, company_b: str, a_metrics: Dict, b_metrics: Dict, winner: str, shap_drivers: Optional[List[str]] = None) -> List[str]:
     """Generates 3 bullet-point explanations for the comparison decision via Gemini or template fallback."""
     shap_drivers = shap_drivers or ["Customer Rating", "Review Length"]
     sent_a, sent_b = float(a_metrics['sentiment']), float(b_metrics['sentiment'])
@@ -80,7 +80,7 @@ Rules:
     return _template_explanation(company_a, company_b, a_metrics, b_metrics)
 
 
-def get_shap_feature_importance(model, feature_data, sample_size: int = 500) -> List[str]:
+def get_shap_feature_importance(model, feature_data, sample_size: int = 100) -> List[str]:
     """Returns top features influencing the Growth model via SHAP TreeExplainer."""
     try:
         if len(feature_data) > sample_size:

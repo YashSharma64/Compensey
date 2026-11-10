@@ -86,7 +86,10 @@ async def _execute_scoring_pipeline(
     yield _make_event("risk", 68, "Evaluating review velocity & anomaly rates...", 3, start_time, t_risk)
     await asyncio.sleep(0.04)
 
-    shap_drivers = get_shap_feature_importance(models["growth"], m["feat_a"])
+    yield _make_event("shap_calc", 76, "Computing SHAP feature attributions...", 4, start_time)
+    await asyncio.sleep(0.04)
+
+    shap_drivers = get_shap_feature_importance(models["growth"], m["feat_a"], sample_size=100)
     shap_insight = f"The main drivers are: {', '.join(shap_drivers)}." if isinstance(shap_drivers, list) else str(shap_drivers)
     t_shap = {"drivers_extracted": shap_drivers if isinstance(shap_drivers, list) else [str(shap_drivers)], "model": "SHAP-TreeExplainer"}
     yield _make_event("shap", 82, "Extracting SHAP feature drivers...", 4, start_time, t_shap)
