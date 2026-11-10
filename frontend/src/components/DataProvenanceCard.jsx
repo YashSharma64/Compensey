@@ -94,6 +94,27 @@ const DataProvenanceCard = ({ audit, companyA, companyB, winner }) => {
         {renderCompanyBlock(infoA, companyA)}
         {renderCompanyBlock(infoB, companyB)}
       </div>
+
+      {audit.balance_meta?.eval_n && (
+        <div className="mt-3 pt-2.5 border-t border-neutral-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[10px] font-mono">
+          <div className="flex items-center gap-1.5 text-neutral-400">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]" />
+            <span className="text-neutral-500 uppercase">Statistical Parity:</span>
+            <span className="text-neutral-200 font-bold">
+              {audit.balance_meta.is_balanced
+                ? `Equalized Sample (N = ${audit.balance_meta.eval_n.toLocaleString()} each)`
+                : `Matched Sample (N = ${audit.balance_meta.eval_n.toLocaleString()})`}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 text-neutral-400">
+            <span className="text-neutral-500 uppercase">MoE:</span>
+            <span className="text-[#D4AF37] font-semibold">±{audit.balance_meta.margin_of_error}%</span>
+            <span className="px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-800 text-[9px] text-neutral-300 uppercase">
+              {audit.balance_meta.confidence_tier}
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
