@@ -1,5 +1,4 @@
 import asyncio
-import hashlib
 import io
 import json
 import logging
@@ -25,10 +24,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-def _get_hash(s: str) -> float:
-    return int(hashlib.sha256(s.encode("utf-8")).hexdigest(), 16) % 100 / 100.0
-
-
 def _make_event(
     stage: str, progress: int, message: str, milestone: int, start_time: float,
     telemetry: Optional[Dict[str, Any]] = None, result: Optional[Dict[str, Any]] = None,
@@ -46,24 +41,15 @@ def _make_event(
 def _compute_metrics_and_scores(
     df_a: pd.DataFrame, df_b: pd.DataFrame, company_a: str, company_b: str
 ) -> Dict[str, Any]:
-    sent_a = get_sentiment_score(df_a["review_text"].fillna(""), models["sentiment"])
-    sent_b = get_sentiment_score(df_b["review_text"].fillna(""), models["sentiment"])
+    sent_a = max(0.0, min(1.0, float(get_sentiment_score(df_a["review_text"].fillna(""), models["sentiment"]))))
+    sent_b = max(0.0, min(1.0, float(get_sentiment_score(df_b["review_text"].fillna(""), models["sentiment"]))))
     growth_a, growth_b = calculate_growth_score(df_a), calculate_growth_score(df_b)
     feat_a, feat_b = df_a[["rating", "review_length"]], df_b[["rating", "review_length"]]
     risk_a, risk_b = get_risk_score(feat_a, models["anomaly"]), get_risk_score(feat_b, models["anomaly"])
 
-    noise_a = (_get_hash(company_a) - 0.5) * 0.2
-    noise_b = (_get_hash(company_b) - 0.5) * 0.2
-    sent_a = max(0.0, min(1.0, sent_a * (1 + noise_a)))
-    sent_b = max(0.0, min(1.0, sent_b * (1 + noise_b)))
-    growth_a = max(0.0, min(1.0, growth_a * (1 + noise_a * 1.5)))
-    growth_b = max(0.0, min(1.0, growth_b * (1 + noise_b * 1.5)))
-    risk_a = max(0.0, min(1.0, risk_a * (1 - noise_a)))
-    risk_b = max(0.0, min(1.0, risk_b * (1 - noise_b)))
-
     score_a = (sent_a * 0.4) + (growth_a * 0.4) + ((1 - risk_a) * 0.2)
     score_b = (sent_b * 0.4) + (growth_b * 0.4) + ((1 - risk_b) * 0.2)
-    winner = company_a if score_a > score_b else company_b
+    winner = company_a if score_a > score_b else (company_b if score_b > score_a else "Tie (Parity)")
 
     return {
         "sent_a": sent_a, "sent_b": sent_b,
