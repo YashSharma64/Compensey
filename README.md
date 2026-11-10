@@ -12,9 +12,9 @@
 [![Supabase](https://img.shields.io/badge/Supabase-Auth_%26_PostgreSQL-3ECF8E.svg?style=flat&logo=supabase&logoColor=white)](https://supabase.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-**Enterprise-Grade Compound AI System for Commercial Due Diligence and Competitor Intelligence**
+**Enterprise Compound AI System for Commercial Due Diligence and Competitor Intelligence**
 
-*Deterministic Machine Learning decides. Explainable AI attributes. Generative AI presents.*
+*Deterministic ML decides. Explainable AI attributes. Generative AI presents.*
 
 [Live Web Application](https://compensey.vercel.app) | [GitHub Repository](https://github.com/YashSharma64/Compensey)
 
@@ -24,42 +24,28 @@
 
 ## Executive Summary
 
-Compensey turns customer-review datasets into consulting-grade competitor intelligence briefs in under 16 seconds.
+Compensey turns customer review datasets into consulting-grade competitor intelligence briefs in under 16 seconds.
 
-Traditional AI applications send unverified raw text to a Large Language Model and prompt it to select a winner. That architecture causes hallucinations, non-deterministic scores, and invalid commercial recommendations.
+Most AI tools send unverified text to an LLM and ask it to pick a winner. That causes hallucinations, non-deterministic scores, and invalid rankings.
 
-Compensey implements an enterprise **Compound AI Architecture**:
-1. **Agentic Discovery and Ingestion**: Gemini 2.5 Flash and heuristic rankers evaluate live Kaggle repositories to identify authentic consumer reviews and discard menu or recipe tables.
-2. **Statistical Parity Balancer**: Downsamples asymmetric datasets to identical sample sizes ($N = \min(N_A, N_B)$), computes statistical Margin of Error, and checks temporal overlap.
-3. **Deterministic Machine Learning**: Scikit-Learn models evaluate brand sentiment polarity, volume growth velocity, and operational stability anomalies.
-4. **Explainable AI Attribution**: SHAP TreeExplainer calculates cooperative game-theory Shapley values to identify mathematical score drivers.
-5. **Generative Presentation Layer**: Gemini 2.5 Flash synthesizes upstream empirical metrics into an executive brief structured with the McKinsey Pyramid Principle.
-6. **Deterministic Fallback Engine**: A zero-dependency rules engine produces complete strategic memoranda when external LLM APIs are offline.
-7. **Hybrid Strategic Auth Wall**: Free public access for benchmark presets, authenticated access for custom CSV uploads, live Kaggle discovery, and the executive scenario engine.
+Compensey uses a **Compound AI Architecture**:
+- **Deterministic Machine Learning**: Scikit-Learn pipelines compute sentiment polarity, volume growth velocity, and anomaly distribution.
+- **Statistical Parity Balancer**: Eliminates sample size bias by downsampling asymmetric datasets ($N = \min(N_A, N_B)$) and calculating Margin of Error.
+- **Explainable AI (XAI)**: Accelerated SHAP TreeExplainer isolates mathematical score drivers in 2.2 seconds.
+- **Generative Presentation**: Gemini 2.5 Flash formats upstream numbers into a McKinsey Pyramid Principle brief.
+- **Deterministic Fallback Engine**: A zero-dependency rules engine operates if external LLM APIs fail.
 
-> **Core Principle:** The LLM never calculates, ranks, or decides. Deterministic ML decides; the LLM only presents.
+> **The Core Rule:** The LLM never calculates, ranks, or decides. Deterministic ML decides; the LLM only presents.
 
 ---
 
-## Commercial Value Proposition
-
-| Traditional Consulting Workflow | Compensey Compound AI |
-|---|---|
-| **3 to 5 Days** of manual analyst spreadsheet cleanup | **15 Seconds** end-to-end ingestion and synthesis |
-| **\$50,000 to \$100,000** weekly billing rate for Commercial Due Diligence | **Instantaneous** deterministic competitor benchmarking |
-| **Subjective Analyst Bias**: Confirmation bias and cherry-picked reviews | **Mathematical Objectivity**: Scikit-Learn TF-IDF, Random Forest, and Isolation Forest |
-| **Black-Box Outputs**: Unverified LLM hallucinations | **100% Auditable**: Exact formulas, SHAP drivers, and column provenance |
-| **Asymmetric Sample Distortion**: Unbalanced review volume skews metrics | **Statistical Parity Balancer**: Equal-N downsampling and Margin of Error calculation |
-
----
-
-## System Pipeline Architecture
+## Architecture
 
 ```mermaid
 flowchart TD
     subgraph INGESTION["1. Ingestion and Discovery"]
         direction TB
-        PRESET["Preset Benchmark<br/>(Zomato vs Swiggy Play Store)"]
+        PRESET["Preset Benchmark<br/>(Play Store Reviews)"]
         KAGGLE["Kaggle REST API<br/>(Live Discovery Engine)"]
         CUSTOM["Custom Data Room<br/>(Client CSV Upload)"]
         
@@ -91,15 +77,15 @@ flowchart TD
         SSE --> CLIENT_UI["Client Progress Ticker<br/>(Live Pipeline Feedback)"]
     end
 
-    subgraph DETERMINISTIC_ML["4. Deterministic Scikit-Learn Scoring"]
+    subgraph DETERMINISTIC_ML["4. Deterministic ML Scoring"]
         direction TB
         CLEAN_TENSORS --> SENTIMENT["Brand Sentiment Engine<br/>(TF-IDF + Logistic Regression)"]
         CLEAN_TENSORS --> GROWTH["Growth Velocity Engine<br/>(Volume Velocity Ratio)"]
         CLEAN_TENSORS --> STABILITY["Operational Stability Engine<br/>(Isolation Forest Anomaly Detection)"]
 
-        SENTIMENT --> SCORE_SENT["Sentiment Score<br/>(40% Weight)"]
-        GROWTH --> SCORE_GROWTH["Growth Score<br/>(40% Weight)"]
-        STABILITY --> SCORE_STAB["Stability Score<br/>(20% Weight)"]
+        SENTIMENT --> SCORE_SENT["Sentiment Score (40%)"]
+        GROWTH --> SCORE_GROWTH["Growth Score (40%)"]
+        STABILITY --> SCORE_STAB["Stability Score (20%)"]
 
         SCORE_SENT --> COMPOSITE["Composite Score<br/>(0.40S + 0.40G + 0.20R)"]
         SCORE_GROWTH --> COMPOSITE
@@ -107,21 +93,21 @@ flowchart TD
         COMPOSITE --> VERDICT["Commercial Verdict<br/>(Deterministic Decision)"]
     end
 
-    subgraph EXPLAINABLE_AI["5. Explainability and Attribution"]
+    subgraph EXPLAINABLE_AI["5. Explainability"]
         direction TB
         CLEAN_TENSORS --> SHAP_ENGINE["Accelerated SHAP TreeExplainer<br/>(N = 100 Sample Optimization)"]
         SHAP_ENGINE --> DRIVERS["Feature Driver Attribution<br/>(Rating vs Review Length)"]
     end
 
-    subgraph SYNTHESIS_PERSISTENCE["6. Synthesis, Persistence, and Cockpit"]
+    subgraph PRESENTATION["6. Presentation and Persistence"]
         direction TB
         VERDICT --> SYNTH_GATE{"Gemini Online?"}
         DRIVERS --> SYNTH_GATE
         
         SYNTH_GATE -->|Yes| GEMINI["Gemini 2.5 Flash<br/>(McKinsey Pyramid Memo)"]
-        SYNTH_GATE -->|No or Timeout| FALLBACK["Deterministic Fallback Engine<br/>(Zero-Dependency Strategy)"]
+        SYNTH_GATE -->|No or Timeout| FALLBACK["Fallback Engine<br/>(Zero-Dependency Strategy)"]
         
-        GEMINI --> COCKPIT["Executive Consulting Cockpit<br/>(Verdict, Pillars, Brief)"]
+        GEMINI --> COCKPIT["Executive Cockpit<br/>(Verdict, Pillars, Brief)"]
         FALLBACK --> COCKPIT
         
         COCKPIT --> LEDGER["Dataset Provenance Ledger<br/>(Verified Counts, MoE, URLs)"]
@@ -130,240 +116,75 @@ flowchart TD
     end
 ```
 
-### Pipeline Phase Breakdown
-
-1. **Ingestion and Discovery**:
-   - The preset benchmark uses verified Google Play Store reviews (`saloni1712/zomato-and-swiggy-play-store-reviews`).
-   - The Kaggle discovery engine searches candidate repositories with size caps ($\le 25\text{ MB}$).
-   - The Agentic Review Evaluator uses Gemini 2.5 Flash and keyword heuristics to verify that datasets contain consumer reviews rather than menu items or inventory records.
-   - The Schema Normalizer detects text, rating, and timestamp columns while disqualifying tables that contain URLs or machine code.
-2. **Statistical Parity Balancer**:
-   - Enforces sample equality by downsampling the larger dataset to match the smaller dataset: $N_{\text{balanced}} = \min(N_A, N_B)$.
-   - Computes statistical Margin of Error at 95% confidence.
-   - Audits temporal date ranges to ensure valid comparative horizons.
-3. **Streaming Telemetry**:
-   - An asynchronous FastAPI Server-Sent Events (SSE) generator streams real-time status across eight monotonic stages: `search_a`, `download_a`, `search_b`, `download_b`, `ml_clean`, `ml_scoring`, `shap_calc`, and `complete`.
-   - The stream sends periodic keep-alive events to prevent Cloudflare and Vercel proxy idle timeouts.
-4. **Deterministic Scikit-Learn Scoring**:
-   - Sentiment, volume velocity, and stability are computed through pure Scikit-Learn algorithms.
-   - The composite commercial score uses fixed weights: 40% Sentiment, 40% Growth, 20% Stability.
-5. **Explainability and Attribution**:
-   - `shap.TreeExplainer` operates on an optimized 100-sample slice. This reduces execution latency from 77 seconds to 2.2 seconds while preserving identical feature attribution rankings.
-6. **Synthesis, Persistence, and Cockpit**:
-   - Gemini 2.5 Flash transforms computed numbers into an executive memorandum.
-   - If the LLM call fails, the fallback engine generates deterministic text immediately.
-   - Completed dossiers persist to Supabase PostgreSQL with user-specific ownership.
-
 ---
 
-## Mathematical Evaluation and Scoring Model
-
-The overall evaluation score uses a deterministic three-pillar formula:
+## Scoring Methodology
 
 $$\text{Composite Score} = (0.40 \times \text{Sentiment}) + (0.40 \times \text{Growth}) + (0.20 \times \text{Stability})$$
 
-### 1. Statistical Parity Balancer
-- **Equal-N Downsampling**:
-  $$N = \min(N_A, N_B)$$
-  When sample sizes are unequal, the larger dataset is downsampled using a fixed random seed. This removes sample size distortion.
-- **Margin of Error (95% Confidence)**:
-  $$\text{MoE}_{95\%} = \frac{1.96 \times 0.5}{\sqrt{N}} \times 100\% = \frac{98\%}{\sqrt{N}}$$
-- **Confidence Tiers**:
-  - **High Statistical Power**: $\text{MoE} \le 1.5\%$ ($N \ge 4{,}268$)
-  - **Moderate Statistical Power**: $1.5\% < \text{MoE} \le 3.5\%$
-  - **Low Sample Warning**: $\text{MoE} > 3.5\%$
-- **Statistical Parity Guard**: If $|\text{Score}_A - \text{Score}_B| < 0.005$, the system flags statistical parity rather than declaring an artificial winner.
-
-### 2. Brand Sentiment Index (40% Weight)
-- **Model**: TF-IDF Vectorizer (top 1,000 n-grams) + Logistic Regression.
-- **Basis**: Evaluates natural language polarity across customer feedback.
-- **Formula**:
-  $$\text{Sentiment Score} = \frac{\text{Average Predicted Rating} - 1.0}{4.0} \in [0.0, 1.0]$$
-
-### 3. Growth Velocity (40% Weight)
-- **Model**: Volume Velocity Ratio.
-- **Basis**: Compares review counts in the most recent 7-day window ($N_{\text{recent}}$) against the preceding 7-day baseline ($N_{\text{prior}}$).
-- **Formula**:
-  $$\text{Growth Ratio} = \frac{N_{\text{recent}}}{N_{\text{prior}}}, \quad \text{Growth Score} = \min\left(\max(\text{Growth Ratio} \times 0.5, 0.0), 1.0\right)$$
-
-### 4. Operational Stability Index (20% Weight)
-- **Model**: Scikit-Learn Isolation Forest (`contamination=0.10`).
-- **Basis**: Detects statistical anomalies in the joint distribution of customer star ratings and review character lengths (`X = [rating, review_length]`).
-- **Formula**:
-  $$\text{Anomaly Risk} = \text{Mean}(\text{Predictions} == -1)$$
-  $$\text{Stability Index} = 1.0 - \text{Anomaly Risk}$$
-- **Defensive Safeguard**: If a dataset contains bot spam, artificial duplicates, or web URLs instead of natural review sentences, the anomaly rate increases to 1.00, reducing stability to 0.00.
-
-### 5. SHAP Feature Attribution
-- **Model**: `shap.TreeExplainer` on Random Forest Regressor.
-- **Basis**: Calculates cooperative game-theory Shapley values to identify whether Customer Rating or Review Detail (Length) contributed higher mathematical variance to momentum.
-- **Optimization**: Evaluated on an optimized 100-sample slice for sub-3-second completion on single-core containers.
+| Pillar | Model | Metric Definition |
+|---|---|---|
+| **Statistical Parity** | Equal-N Downsampler | Samples down to $N = \min(N_A, N_B)$. Computes Margin of Error: $\text{MoE}_{95\%} = \frac{98\%}{\sqrt{N}}$. |
+| **Brand Sentiment (40%)** | TF-IDF + Logistic Regression | Evaluates review polarity: $\text{Score} = \frac{\text{Rating} - 1.0}{4.0} \in [0.0, 1.0]$. |
+| **Growth Velocity (40%)** | Volume Velocity Ratio | Measures weekly momentum: $\text{Ratio} = \frac{N_{\text{recent}}}{N_{\text{prior}}}$. Clamped to $[0.0, 1.0]$. |
+| **Operational Stability (20%)** | Scikit-Learn Isolation Forest | Detects joint rating-length anomalies (`X = [rating, review_length]`): $\text{Score} = 1.0 - \text{Anomaly Rate}$. |
+| **Feature Attribution** | Fast SHAP TreeExplainer | Optimized 100-sample slice attributes momentum to Customer Rating vs Review Length in 2.2 seconds. |
+| **Parity Guard** | Deterministic Threshold | If $|\text{Score}_A - \text{Score}_B| < 0.005$, the system declares statistical parity instead of a false winner. |
 
 ---
 
-## Key Platform Features
+## Key Engineering Decisions
 
-### 1. Three Ingestion Modes
-- **Preset Benchmarks**: 50,000 verified Google Play Store review records (`saloni1712/zomato-and-swiggy-play-store-reviews`). Available publicly without authentication.
-- **Live Kaggle Discovery**: Queries Kaggle REST API v1 directly with authenticated Bearer tokens (`KGAT_...`) and automatic server-side size limits ($\le 25\text{ MB}$).
-- **Custom Data Room**: Ingest client CSV files up to 15 MB with client-side format checks and automatic schema mapping.
-
-### 2. Hybrid Strategic Auth Wall
-- **Public Demo Tier**: Anyone can run the Zomato vs Swiggy benchmark immediately.
-- **Executive Auth Tier**: Custom CSV uploads, live Kaggle discovery, and the boardroom scenario engine require executive authentication.
-- **Persistent Dossiers**: Verified comparisons save automatically to Supabase PostgreSQL with user ownership and instant reload capability.
-
-### 3. Agentic Kaggle Review Evaluator
-- Evaluates search results from the Kaggle API.
-- Discard non-review tables, restaurant menus, product catalogs, and recipe datasets.
-- Uses Gemini 2.5 Flash and deterministic heuristic scoring to select verified consumer reviews.
-
-### 4. Live Dataset Provenance Ledger
-- Displays verified review counts for both target companies.
-- Highlights the exact comparative temporal horizon ($T_{\min} \to T_{\max}$).
-- Displays direct links to source Kaggle repositories.
-- Reports statistical parity status, sample size, and Margin of Error.
-
-### 5. Subpixel FLIP Cinematic Brand Splash
-- 4.8-second brand introduction sequence.
-- Hardware-accelerated GPU transforms (`translate3d` and `scale`).
-- Coordinates dynamically measured from `#navbar-brand` with subpixel accuracy.
-- `sessionStorage` persistence prevents replaying on page refreshes.
-- Immediate dismissal via Skip Intro or `Escape`, `Enter`, and `Space`.
-
-### 6. Executive Consulting Cockpit
-- **Verdict Banner**: Clear overall commercial score (for example, `Blinkit: 69.3% vs Zepto: 64.6%`).
-- **Three-Pillar Bar Visualization**: Side-by-side comparative bars for Sentiment, Growth, and Stability.
-- **Auditable Calculation Breakdown**: Shows the exact arithmetic equation behind every decision.
-- **Executive Scenario Engine**: Interactive boardroom Q&A grounded strictly in empirical upstream metrics.
+1. **Strict ML vs LLM Separation**: Upstream code calculates all scores. The LLM receives numbers and formats prose. Grounding checks reject outputs with unverified metrics.
+2. **Agentic Kaggle Review Evaluator**: Gemini 2.5 Flash and heuristic rankers evaluate live Kaggle search results. The engine discards restaurant menus and recipe tables to ingest authentic consumer reviews.
+3. **Sub-3s Explainability on Free Tier**: Reducing SHAP sample size from 500 to 100 cut latency from 77 seconds to 2.2 seconds with identical feature rankings, eliminating proxy timeouts.
+4. **Hybrid Strategic Auth Wall**: Public users run preset benchmarks. Authenticated users access live Kaggle discovery, custom CSV uploads, the scenario engine, and Supabase persistence.
+5. **Dataset Provenance Ledger**: The UI displays verified row counts, date horizons ($T_{\min} \to T_{\max}$), Kaggle source URLs, and statistical confidence tiers.
 
 ---
 
-## Tech Stack and Engineering Standards
+## Tech Stack
 
-### Backend
-- **Framework**: FastAPI (Async Python 3.13)
-- **Machine Learning**: Scikit-Learn 1.5.2, SHAP 0.46.0, NumPy, Pandas 2.2.3
-- **Generative AI**: LangChain Google GenAI (`langchain-google-genai` 4.2.2, Gemini 2.5 Flash)
-- **Streaming**: Server-Sent Events (SSE) via Starlette `StreamingResponse`
-- **Database**: Supabase PostgreSQL with REST API
-- **Quality and Linting**: Ruff, Mypy (`--strict` target)
-
-### Frontend
-- **Framework**: React 19.2.0, Vite 7.3.1
-- **Styling**: Tailwind CSS v4, Cinzel and Playfair Display Typography
-- **Authentication & Database**: Supabase Client SDK (`@supabase/supabase-js`)
-- **Architecture**: Pure React state, CSS keyframe transforms, dedicated API boundary (`src/api/`)
+- **Backend**: FastAPI (Python 3.13), Scikit-Learn 1.5.2, SHAP 0.46.0, Pandas 2.2.3, LangChain Google GenAI (Gemini 2.5 Flash).
+- **Frontend**: React 19, Vite, Tailwind CSS v4, Supabase Client SDK.
+- **Database & Auth**: Supabase PostgreSQL with Row Level Security.
+- **Telemetry**: Server-Sent Events (SSE) with 8 monotonic stages and proxy keep-alive pulses.
 
 ---
 
-## Quickstart and Local Setup
+## Quickstart
 
-### Prerequisites
-- Python 3.13+
-- Node.js 20+ and npm 10+
-- Kaggle API Credentials (optional, for live Kaggle discovery)
-- Gemini API Key (optional, app automatically falls back to deterministic engine)
-- Supabase Project URL and Anon Key (optional, for persistent user dossiers)
-
-### 1. Clone the Repository
+### 1. Backend Setup
 ```bash
-git clone https://github.com/YashSharma64/Compensey.git
-cd Compensey
-```
-
-### 2. Backend Setup
-```bash
-cd backend
-
-# Create canonical virtual environment
-python3 -m venv .venv
-source .venv/bin/activate       # Windows: .venv\Scripts\activate
-
-# Install pinned dependencies
+git clone https://github.com/YashSharma64/Compensey.git && cd Compensey/backend
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-# Configure environment variables
-cp .env.example .env
-# Edit .env with your keys:
-# GEMINI_API_KEY="your-gemini-key"
-# KAGGLE_USERNAME="your-kaggle-username"
-# KAGGLE_KEY="KGAT_your-kaggle-bearer-key"
-# SUPABASE_URL="https://your-project.supabase.co"
-# SUPABASE_KEY="your-supabase-anon-key"
-
-# Start FastAPI server with live reload
+cp .env.example .env # Set GEMINI_API_KEY, KAGGLE_KEY, SUPABASE_URL
 uvicorn app.main:app --reload --port 8000
 ```
-Backend API docs available at: **http://localhost:8000/docs**
 
-### 3. Frontend Setup
+### 2. Frontend Setup
 ```bash
 cd ../frontend
-
-# Install dependencies
 npm install
-
-# Start Vite development server
 npm run dev
 ```
-Client application running at: **http://localhost:5173**
+Client runs at `http://localhost:5173`. Backend docs run at `http://localhost:8000/docs`.
 
 ---
 
-## API Reference
+## API Summary
 
-### 1. `POST /api/compare`
-Runs deterministic benchmark on local preset pairs.
-```bash
-curl -X POST http://localhost:8000/api/compare \
-  -H "Content-Type: application/json" \
-  -d '{"company_a": "zomato", "company_b": "swiggy"}'
-```
-
-### 2. `POST /api/compare/kaggle`
-Streams real-time Server-Sent Events (SSE) while fetching and evaluating live Kaggle datasets. Requires executive authentication.
-```bash
-curl -N -X POST http://localhost:8000/api/compare/kaggle \
-  -H "Content-Type: application/json" \
-  -H "X-User-Id: your-user-id" \
-  -d '{"company_a": "zepto", "company_b": "blinkit"}'
-```
-
-### 3. `POST /api/compare/custom`
-Accepts multipart form uploads for two CSV files with streaming evaluation. Requires executive authentication.
-
-### 4. `POST /api/strategy`
-Queries the strategic generative layer with upstream metrics constraint.
-```bash
-curl -X POST http://localhost:8000/api/strategy \
-  -H "Content-Type: application/json" \
-  -d '{
-    "winner": "Blinkit",
-    "loser": "Zepto",
-    "winner_metrics": {"sentiment": 0.81, "growth": 0.50, "risk": 0.17},
-    "loser_metrics": {"sentiment": 0.67, "growth": 0.50, "risk": 0.12},
-    "question": "What 3 actions should Zepto take to close the sentiment gap?",
-    "shap_drivers": ["Review Detail (Length)", "Customer Rating"]
-  }'
-```
-
-### 5. `GET /auth/config`
-Returns public Supabase configuration parameters to client instances.
-
----
-
-## Security and Defensive Engineering
-
-1. **Authentication Gates**: Custom CSV uploads and live Kaggle discovery endpoints require validated user authentication.
-2. **Path Traversal Protection**: Company names and file requests resolve only within strict allowlists and sanitized disk directories. Non-preset queries reject invalid names with explicit errors.
-3. **Zero Client Provenance Tampering**: Client-sent metrics in `/strategy` are validated against strict Pydantic bounds; the system rejects synthetic scores.
-4. **Memory Safeguards for Free-Tier Hosting**: Automatic Kaggle dataset query filtering (`&maxSize=26214400`) and Equal-N downsampling prevent Out-Of-Memory (OOM) crashes on Render free-tier instances.
-5. **Data Sanitization**: All error messages sanitize backend stack traces and file paths before returning responses to the browser.
-6. **Cold-Start Resilience**: The health endpoint (`GET /`) remains lightweight with zero model loading, ensuring fast container wake-up.
+| Endpoint | Method | Description |
+|---|---|---|
+| `/api/compare` | `POST` | Deterministic benchmark on preset pairs (`{"company_a": "zomato", "company_b": "swiggy"}`). |
+| `/api/compare/kaggle` | `POST` (SSE) | Real-time discovery and evaluation of Kaggle datasets (Requires auth). |
+| `/api/compare/custom` | `POST` (SSE) | Multipart CSV upload with streaming normalization and evaluation (Requires auth). |
+| `/api/strategy` | `POST` | Boardroom scenario engine grounded in upstream metrics. |
+| `/auth/config` | `GET` | Returns Supabase credentials for client authentication. |
 
 ---
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+MIT License. See [LICENSE](LICENSE) for details.
