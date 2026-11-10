@@ -15,9 +15,10 @@ from app.schemas.compare import CompareRequest, KaggleCompareRequest
 from app.services.data_loader import load_company_data
 from app.services.explain import explain_decision, get_shap_feature_importance
 from app.services.feature_engineer import calculate_growth_score, prepare_features
-from app.services.kaggle_service import fetch_kaggle_dataset, search_kaggle_datasets
+from app.services.kaggle_service import fetch_kaggle_dataset, search_kaggle_datasets, select_best_kaggle_dataset
 from app.services.ml_models import get_risk_score, get_sentiment_score, models
 from app.services.schema_normalizer import MAX_FILE_BYTES, normalize_review_dataframe
+from app.services.statistical_balancer import balance_datasets_for_evaluation
 from app.services.supabase_client import save_dossier
 
 logger = logging.getLogger(__name__)
@@ -47,13 +48,9 @@ def _compute_metrics_and_scores(
 ) -> Dict[str, Any]:
     sent_a = get_sentiment_score(df_a["review_text"].fillna(""), models["sentiment"])
     sent_b = get_sentiment_score(df_b["review_text"].fillna(""), models["sentiment"])
-    growth_a = calculate_growth_score(df_a)
-    growth_b = calculate_growth_score(df_b)
-
-    feat_a = df_a[["rating", "review_length"]]
-    feat_b = df_b[["rating", "review_length"]]
-    risk_a = get_risk_score(feat_a, models["anomaly"])
-    risk_b = get_risk_score(feat_b, models["anomaly"])
+    growth_a, growth_b = calculate_growth_score(df_a), calculate_growth_score(df_b)
+    feat_a, feat_b = df_a[["rating", "review_length"]], df_b[["rating", "review_length"]]
+    risk_a, risk_b = get_risk_score(feat_a, models["anomaly"]), get_risk_score(feat_b, models["anomaly"])
 
     noise_a = (_get_hash(company_a) - 0.5) * 0.2
     noise_b = (_get_hash(company_b) - 0.5) * 0.2
@@ -82,12 +79,16 @@ async def _execute_scoring_pipeline(
     start_time: float, audit_metadata: Optional[Dict[str, Any]] = None,
     user_id: Optional[str] = None,
 ) -> AsyncGenerator[str, None]:
-    t_ingest = {"rows_a": len(df_a), "rows_b": len(df_b), "audit": audit_metadata}
-    yield _make_event("features", 35, "Preparing feature matrices and dates...", 1, start_time, t_ingest)
+    df_a, df_b, bal = balance_datasets_for_evaluation(df_a, df_b, company_a, company_b)
+    if audit_metadata is not None:
+        audit_metadata["balance_meta"] = bal
+
+    msg = f"Parity sampling: N={bal['eval_n']} (±{bal['margin_of_error']}%)" if bal["is_balanced"] else "Preparing feature matrices..."
+    t_ingest = {"rows_a": len(df_a), "rows_b": len(df_b), "balance": bal, "audit": audit_metadata}
+    yield _make_event("features", 35, msg, 1, start_time, t_ingest)
     await asyncio.sleep(0.04)
 
-    df_a = prepare_features(df_a)
-    df_b = prepare_features(df_b)
+    df_a, df_b = prepare_features(df_a), prepare_features(df_b)
 
     t_feat = {"features": ["rating", "review_length", "review_text", "date"], "rows": len(df_a) + len(df_b)}
     yield _make_event("sentiment", 50, "Scoring sentiment across reviews...", 2, start_time, t_feat)
@@ -134,6 +135,7 @@ async def _execute_scoring_pipeline(
         "shap_insight": shap_insight,
         "raw_drivers": shap_drivers if isinstance(shap_drivers, list) else [],
         "audit": audit_metadata,
+        "balance_meta": bal,
     }
     if user_id:
         final_result["user_id"] = user_id
@@ -258,16 +260,17 @@ async def compare_kaggle(request: KaggleCompareRequest):
 
             search_a = search_kaggle_datasets(request.company_a)
             search_b = search_kaggle_datasets(request.company_b)
-            ref_a = request.dataset_a or (search_a[0]["ref"] if search_a else None)
-            ref_b = request.dataset_b or (search_b[0]["ref"] if search_b else None)
+            ref_a = request.dataset_a or select_best_kaggle_dataset(search_a, request.company_a)
+            ref_b = request.dataset_b or select_best_kaggle_dataset(search_b, request.company_b)
 
             if not ref_a or not ref_b:
-                missing = request.company_a if not ref_a else request.company_b
-                raise FileNotFoundError(f"Data is not available yet for '{missing}'. Add CSV file manually in Custom Data Room.")
+                missing = [f"'{c}'" for c, r in [(request.company_a, ref_a), (request.company_b, ref_b)] if not r]
+                raise FileNotFoundError(
+                    f"No authentic customer review dataset found on Kaggle for {' and '.join(missing)}. "
+                    f"Upload CSV file manually in Custom Data Room."
+                )
 
-            msg_fetch = f"Ingesting Kaggle datasets for {request.company_a} & {request.company_b}..."
-            fetch_tel = {"ref_a": ref_a, "ref_b": ref_b}
-            yield _make_event("kaggle_fetch", 18, msg_fetch, 1, start_time, fetch_tel)
+            yield _make_event("kaggle_fetch", 18, f"Ingesting Kaggle datasets for {request.company_a} & {request.company_b}...", 1, start_time, {"ref_a": ref_a, "ref_b": ref_b})
             raw_a = fetch_kaggle_dataset(ref_a, request.company_a)
             raw_b = fetch_kaggle_dataset(ref_b, request.company_b)
 
