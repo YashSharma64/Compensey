@@ -166,11 +166,11 @@ async def compare_companies(request: CompareRequest):
             df_a = load_company_data(request.company_a)
             df_b = load_company_data(request.company_b)
 
-            z_url = "https://www.kaggle.com/datasets/himanshupoddar/zomato-bangalore-restaurants"
+            benchmark_url = "https://www.kaggle.com/datasets/saloni1712/zomato-and-swiggy-play-store-reviews"
             audit_info = {
                 "source_type": "benchmark",
-                "company_a": _format_audit_meta(request.company_a, "Curated Benchmark", z_url if "zomato" in request.company_a.lower() else None, df_a),
-                "company_b": _format_audit_meta(request.company_b, "Curated Benchmark", z_url if "swiggy" in request.company_b.lower() else None, df_b),
+                "company_a": _format_audit_meta(request.company_a, "Zomato & Swiggy Play Store Reviews", benchmark_url, df_a),
+                "company_b": _format_audit_meta(request.company_b, "Zomato & Swiggy Play Store Reviews", benchmark_url, df_b),
             }
 
             async for chunk in _execute_scoring_pipeline(

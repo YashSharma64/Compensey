@@ -15,9 +15,10 @@ def load_company_data(company_name: str) -> pd.DataFrame:
     elif "swiggy" in company_name:
         candidates = ["swiggy.csv", "swiggy_clean.csv"]
     else:
-        # Fallback for demo: randomly pick one if name doesn't match
-        # In production this would error out
-        candidates = ["zomato.csv", "zomato_clean.csv"]
+        raise FileNotFoundError(
+            f"Verified benchmark dataset is not available for '{company_name}'. "
+            f"Preset mode supports Zomato vs Swiggy. Use Kaggle Discovery or Custom Data Room."
+        )
 
     filepath = None
     for name in candidates:
