@@ -46,7 +46,7 @@ Compensey implements an enterprise **Compound AI Architecture**:
 | Traditional Consulting Workflow | Compensey Compound AI |
 |---|---|
 | **3 to 5 Days** of manual analyst spreadsheet cleanup | **15 Seconds** end-to-end ingestion and synthesis |
-| **$50,000 to $100,000** weekly billing rate for Commercial Due Diligence | **Instantaneous** deterministic competitor benchmarking |
+| **\$50,000 to \$100,000** weekly billing rate for Commercial Due Diligence | **Instantaneous** deterministic competitor benchmarking |
 | **Subjective Analyst Bias**: Confirmation bias and cherry-picked reviews | **Mathematical Objectivity**: Scikit-Learn TF-IDF, Random Forest, and Isolation Forest |
 | **Black-Box Outputs**: Unverified LLM hallucinations | **100% Auditable**: Exact formulas, SHAP drivers, and column provenance |
 | **Asymmetric Sample Distortion**: Unbalanced review volume skews metrics | **Statistical Parity Balancer**: Equal-N downsampling and Margin of Error calculation |
@@ -188,7 +188,7 @@ $$\text{Composite Score} = (0.40 \times \text{Sentiment}) + (0.40 \times \text{G
 
 ### 4. Operational Stability Index (20% Weight)
 - **Model**: Scikit-Learn Isolation Forest (`contamination=0.10`).
-- **Basis**: Detects statistical anomalies in the joint distribution of customer star ratings and review character lengths ($X = [\text{rating}, \text{review\_length}]$).
+- **Basis**: Detects statistical anomalies in the joint distribution of customer star ratings and review character lengths (`X = [rating, review_length]`).
 - **Formula**:
   $$\text{Anomaly Risk} = \text{Mean}(\text{Predictions} == -1)$$
   $$\text{Stability Index} = 1.0 - \text{Anomaly Risk}$$
