@@ -8,6 +8,7 @@ class StrategyRequest(BaseModel):
     metrics_b: Dict[str, float]
     question: str
     drivers: Optional[List[str]] = None
+    user_id: Optional[str] = None
 
 class StrategyResponse(BaseModel):
     answer: str

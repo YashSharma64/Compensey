@@ -195,6 +195,10 @@ async def compare_custom_files(
         start_time = time.time()
         logger.info(f"[compare:custom] Uploading {file_a.filename} vs {file_b.filename}")
         try:
+            if not user_id:
+                yield f"data: {json.dumps({'error': 'Authentication required. Sign in to your Executive Workspace to upload custom datasets.', 'status_code': 401})}\n\n"
+                return
+
             up_tel = {"file_a": file_a.filename, "file_b": file_b.filename}
             yield _make_event("upload", 10, "Ingesting uploaded customer reviews...", 1, start_time, up_tel)
             content_a = await file_a.read()
@@ -241,6 +245,10 @@ async def compare_kaggle(request: KaggleCompareRequest):
         start_time = time.time()
         logger.info(f"[compare:kaggle] {request.company_a} vs {request.company_b}")
         try:
+            if not request.user_id:
+                yield f"data: {json.dumps({'error': 'Authentication required. Sign in to your Executive Workspace to run Kaggle Discovery.', 'status_code': 401})}\n\n"
+                return
+
             yield _make_event("kaggle_search", 10, "Connecting to Kaggle Review Repository...", 1, start_time)
             await asyncio.sleep(0.04)
 

@@ -109,7 +109,7 @@ export async function compareKaggleDatasets(companyA, datasetA, companyB, datase
   return _consumeSseStream(response, onProgress);
 }
 
-export async function getStrategy(companyA, companyB, metricsA, metricsB, question, drivers) {
+export async function getStrategy(companyA, companyB, metricsA, metricsB, question, drivers, userId = null) {
   const response = await fetch(`${BASE_URL}/strategy`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -120,6 +120,7 @@ export async function getStrategy(companyA, companyB, metricsA, metricsB, questi
       metrics_b: metricsB,
       question,
       drivers,
+      user_id: userId || null,
     }),
   });
 

@@ -249,7 +249,12 @@ const Result = ({ data, onBack, onReplayIntro, onOpenDossiers, currentUser, onOp
         </div>
 
         {/* Executive Scenario Engine */}
-        <ScenarioEngine data={data} forwardRef={strategyRef} />
+        <ScenarioEngine
+          data={data}
+          forwardRef={strategyRef}
+          currentUser={currentUser}
+          onOpenAuth={onOpenAuth}
+        />
       </main>
     </div>
   );

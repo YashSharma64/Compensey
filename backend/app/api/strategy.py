@@ -10,6 +10,11 @@ router = APIRouter()
 
 @router.post("/strategy", response_model=StrategyResponse)
 async def strategic_outlook(request: StrategyRequest):
+    if not request.user_id:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required. Sign in to your Executive Workspace to query the Scenario Engine."
+        )
     start_time = time.time()
     logger.info(f"[strategy] Request: {request.company_a} vs {request.company_b}")
     

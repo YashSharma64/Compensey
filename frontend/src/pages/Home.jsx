@@ -7,6 +7,12 @@ import { compareCompanies, compareCustomFiles, compareKaggleDatasets, warmupBack
 import { mapDossierToResult } from '../api/dossiers';
 import { LOADING_STAGES, VALID_PRESETS } from '../constants/stages';
 
+const LockIcon = () => (
+  <svg className="w-3 h-3 text-[#D4AF37]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+  </svg>
+);
+
 const Home = ({ onAnalyze, onReplayIntro, onOpenDossiers, currentUser, onOpenAuth, onSignOut }) => {
   const [mode, setMode] = useState('preset'); // 'preset' | 'kaggle' | 'custom'
   const [companyA, setCompanyA] = useState('');
@@ -32,49 +38,30 @@ const Home = ({ onAnalyze, onReplayIntro, onOpenDossiers, currentUser, onOpenAut
 
   const handleFileSelect = (file, target) => {
     if (!file) return;
-    if (!file.name.toLowerCase().endsWith('.csv')) {
-      setError('Please upload a valid CSV file.');
-      return;
-    }
-    if (file.size > 15 * 1024 * 1024) {
-      setError('File size exceeds the 15 MB limit.');
-      return;
-    }
+    if (!file.name.toLowerCase().endsWith('.csv')) { setError('Please upload a valid CSV file.'); return; }
+    if (file.size > 15 * 1024 * 1024) { setError('File size exceeds the 15 MB limit.'); return; }
     const cleanName = file.name.replace(/\.csv$/i, '').replace(/[_-]/g, ' ');
-    if (target === 'A') {
-      setFileA(file);
-      if (!customNameA) setCustomNameA(cleanName);
-    } else {
-      setFileB(file);
-      if (!customNameB) setCustomNameB(cleanName);
-    }
+    if (target === 'A') { setFileA(file); if (!customNameA) setCustomNameA(cleanName); }
+    else { setFileB(file); if (!customNameB) setCustomNameB(cleanName); }
     setError(null);
   };
 
   const handleAnalyzeClick = async () => {
     setError(null);
+    if (mode !== 'preset' && !currentUser) { if (onOpenAuth) onOpenAuth(); return; }
     let nameA = companyA.toLowerCase().trim();
     let nameB = companyB.toLowerCase().trim();
 
     if (mode === 'preset') {
-      if (!nameA || !nameB) {
-        setError('Please specify both competitor names.');
-        return;
-      }
+      if (!nameA || !nameB) { setError('Please specify both competitor names.'); return; }
       if (!VALID_PRESETS.includes(nameA) || !VALID_PRESETS.includes(nameB)) {
         setError('Preset mode supports Zomato vs Swiggy. Use "Kaggle Discovery" to compare other brands.');
         return;
       }
     } else if (mode === 'kaggle') {
-      if (!nameA || !nameB) {
-        setError('Please specify both competitor brands for Kaggle discovery.');
-        return;
-      }
+      if (!nameA || !nameB) { setError('Please specify both competitor brands for Kaggle discovery.'); return; }
     } else {
-      if (!fileA || !fileB) {
-        setError('Please upload CSV review files for both Company A and Company B.');
-        return;
-      }
+      if (!fileA || !fileB) { setError('Please upload CSV review files for both Company A and Company B.'); return; }
       nameA = customNameA.trim() || fileA.name.replace(/\.csv$/i, '');
       nameB = customNameB.trim() || fileB.name.replace(/\.csv$/i, '');
     }
@@ -147,17 +134,25 @@ const Home = ({ onAnalyze, onReplayIntro, onOpenDossiers, currentUser, onOpenAut
             </button>
             <button
               type="button"
-              onClick={() => { setMode('kaggle'); setError(null); if (!companyA) { setCompanyA('uber'); setCompanyB('lyft'); } }}
-              className={`px-4 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${mode === 'kaggle' ? 'bg-[#D4AF37] text-black font-bold shadow' : 'text-neutral-400 hover:text-white'}`}
+              onClick={() => {
+                if (!currentUser) { if (onOpenAuth) onOpenAuth(); return; }
+                setMode('kaggle'); setError(null); if (!companyA) { setCompanyA('uber'); setCompanyB('lyft'); }
+              }}
+              className={`px-4 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer inline-flex items-center gap-1.5 ${mode === 'kaggle' ? 'bg-[#D4AF37] text-black font-bold shadow' : 'text-neutral-400 hover:text-white'}`}
             >
-              Kaggle Discovery
+              {!currentUser && <LockIcon />}
+              <span>Kaggle Discovery</span>
             </button>
             <button
               type="button"
-              onClick={() => { setMode('custom'); setError(null); }}
-              className={`px-4 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${mode === 'custom' ? 'bg-[#D4AF37] text-black font-bold shadow' : 'text-neutral-400 hover:text-white'}`}
+              onClick={() => {
+                if (!currentUser) { if (onOpenAuth) onOpenAuth(); return; }
+                setMode('custom'); setError(null);
+              }}
+              className={`px-4 py-2 rounded-lg text-xs font-mono uppercase tracking-wider transition-all cursor-pointer inline-flex items-center gap-1.5 ${mode === 'custom' ? 'bg-[#D4AF37] text-black font-bold shadow' : 'text-neutral-400 hover:text-white'}`}
             >
-              Custom Data Room
+              {!currentUser && <LockIcon />}
+              <span>Custom Data Room</span>
             </button>
           </div>
         </div>
@@ -169,7 +164,9 @@ const Home = ({ onAnalyze, onReplayIntro, onOpenDossiers, currentUser, onOpenAut
             <div className="mb-6 p-4 rounded-xl bg-red-950/40 border border-red-800/60 text-red-200 text-xs font-mono animate-fade-in-up flex flex-col sm:flex-row items-center justify-between gap-4 text-left">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-red-400 font-bold uppercase tracking-wider text-[11px]">
-                  <span>⚠️</span>
+                  <svg className="w-3.5 h-3.5 text-red-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
                   <span>Data Verification Notice</span>
                 </div>
                 <p className="text-neutral-300 text-xs leading-relaxed">{error}</p>
@@ -178,6 +175,7 @@ const Home = ({ onAnalyze, onReplayIntro, onOpenDossiers, currentUser, onOpenAut
                 <button
                   type="button"
                   onClick={() => {
+                    if (!currentUser) { if (onOpenAuth) onOpenAuth(); return; }
                     setMode('custom');
                     if (companyA && !customNameA) setCustomNameA(companyA);
                     if (companyB && !customNameB) setCustomNameB(companyB);
