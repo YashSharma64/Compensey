@@ -27,12 +27,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    env_file:
+      - .env
+      - ./backend/.env
+    volumes:
+      - ./backend/app:/app/app
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-compensey}:${POSTGRES_PASSWORD:-compensey_secret_dev}@db:5432/${POSTGRES_DB:-compensey}
       PORT: 8000
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      KAGGLE_USERNAME: ${KAGGLE_USERNAME:-}
-      KAGGLE_KEY: ${KAGGLE_KEY:-}
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     deploy:
@@ -44,6 +46,10 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:8000
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-https://nxbxqmefifmzhxkamntd.supabase.co}
+        VITE_SUPABASE_KEY: ${VITE_SUPABASE_KEY:-sb_publishable_N-FEETKDC8GBv4RmNVkTFw_5QnP1VKN}
     container_name: compensey-frontend
     restart: unless-stopped
     depends_on:
