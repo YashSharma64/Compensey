@@ -31,7 +31,7 @@ Most AI tools send unverified text to an LLM and ask it to pick a winner. That c
 Compensey uses a **Compound AI Architecture**:
 - **Deterministic Machine Learning**: Scikit-Learn pipelines compute sentiment polarity, volume growth velocity, and anomaly distribution.
 - **Statistical Parity Balancer**: Eliminates sample size bias by downsampling asymmetric datasets ($N = \min(N_A, N_B)$) and calculating Margin of Error.
-- **Explainable AI (XAI)**: Accelerated SHAP TreeExplainer isolates mathematical score drivers in 2.2 seconds.
+- **Explainable AI (XAI)**: SHAP TreeExplainer shows what drives each score.
 - **Generative Presentation**: Gemini 2.5 Flash formats upstream numbers into a McKinsey Pyramid Principle brief.
 - **Deterministic Fallback Engine**: A zero-dependency rules engine operates if external LLM APIs fail.
 
@@ -128,7 +128,7 @@ $$\text{Composite Score} = (0.40 \times \text{Sentiment}) + (0.40 \times \text{G
 | **Brand Sentiment (40%)** | TF-IDF + Logistic Regression | Evaluates review polarity: $\text{Score} = \frac{\text{Rating} - 1.0}{4.0} \in [0.0, 1.0]$. |
 | **Growth Velocity (40%)** | Volume Velocity Ratio | Measures weekly momentum: $\text{Ratio} = \frac{N_{\text{recent}}}{N_{\text{prior}}}$. Clamped to $[0.0, 1.0]$. |
 | **Operational Stability (20%)** | Scikit-Learn Isolation Forest | Detects joint rating-length anomalies (`X = [rating, review_length]`): $\text{Score} = 1.0 - \text{Anomaly Rate}$. |
-| **Feature Attribution** | Fast SHAP TreeExplainer | Optimized 100-sample slice attributes momentum to Customer Rating vs Review Length in 2.2 seconds. |
+| **Feature Attribution** | Fast SHAP TreeExplainer | A 100-sample slice shows how Customer Rating and Review Length affect momentum. |
 | **Parity Guard** | Deterministic Threshold | If $|\text{Score}_A - \text{Score}_B| < 0.005$, the system declares statistical parity instead of a false winner. |
 
 ---
@@ -137,7 +137,7 @@ $$\text{Composite Score} = (0.40 \times \text{Sentiment}) + (0.40 \times \text{G
 
 1. **Strict ML vs LLM Separation**: Upstream code calculates all scores. The LLM receives numbers and formats prose. Grounding checks reject outputs with unverified metrics.
 2. **Agentic Kaggle Review Evaluator**: Gemini 2.5 Flash and heuristic rankers evaluate live Kaggle search results. The engine discards restaurant menus and recipe tables to ingest authentic consumer reviews.
-3. **Sub-3s Explainability on Free Tier**: Reducing SHAP sample size from 500 to 100 cut latency from 77 seconds to 2.2 seconds with identical feature rankings, eliminating proxy timeouts.
+3. **Lighter Explainability**: Cutting the SHAP sample from 500 to 100 means 5x less data per explanation, with the same ranking of the two features.
 4. **Hybrid Strategic Auth Wall**: Public users run preset benchmarks. Authenticated users access live Kaggle discovery, custom CSV uploads, the scenario engine, and Supabase persistence.
 5. **Dataset Provenance Ledger**: The UI displays verified row counts, date horizons ($T_{\min} \to T_{\max}$), Kaggle source URLs, and statistical confidence tiers.
 
